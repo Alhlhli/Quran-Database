@@ -40,11 +40,50 @@ const COLUMNS = [
     { key: 'avgLetters',          label: 'متوسط الآية (حروف)',    icon: 'fa-percent',      type: 'num',  defaultVisible: false },
     { key: 'uniqueLetters',       label: 'الحروف الفريدة',        icon: 'fa-fingerprint',  type: 'num',  defaultVisible: false },
     { key: 'mostCommonEndLetter', label: 'أكثر نهاية (حرف)',      icon: 'fa-flag-checkered', type: 'text', defaultVisible: false },
-    { key: 'uniqueEndLetters',    label: 'نهايات فريدة',          icon: 'fa-fingerprint',  type: 'num',  defaultVisible: false },
+    { key: 'uniqueEndLetters',    label: 'نهايات الحروف الفريدة', icon: 'fa-fingerprint',  type: 'text', defaultVisible: false },
     { key: 'mostCommonLastWord',  label: 'أكثر كلمة نهاية',       icon: 'fa-flag',         type: 'text', defaultVisible: false },
+    { key: 'missingLetters',      label: 'الحروف غير المذكورة',   icon: 'fa-ban',          type: 'text', defaultVisible: false },
+    // عمود تحليل الكلمات: عمود واحد يتغيّر محتواه حسب اختيار قائمة الإعدادات
+    { key: 'wordAnalysis',        label: 'تحليل الكلمات',         icon: 'fa-magnifying-glass-chart', type: 'text', defaultVisible: false, wordAnalysis: true },
+
+    // ===== بيانات إضافية (إحصاءات مصحف ١٤٤١) — تظهر من قسم "بيانات إضافية" بالإعدادات =====
+    { key: 'juzCount',   label: 'عدد الأجزاء',    icon: 'fa-layer-group',  type: 'num', defaultVisible: false, extra: true },
+    { key: 'hizbCount',  label: 'عدد الأحزاب',    icon: 'fa-layer-group',  type: 'num', defaultVisible: false, extra: true },
+    { key: 'pageCount',  label: 'عدد الصفحات',    icon: 'fa-file-lines',   type: 'num', defaultVisible: false, extra: true },
+    { key: 'lineCount',  label: 'عدد الأسطر',     icon: 'fa-align-justify',type: 'num', defaultVisible: false, extra: true },
+    { key: 'dotCount',   label: 'عدد النقاط',     icon: 'fa-braille',      type: 'num', defaultVisible: false, extra: true },
+    { key: 'stopMarks',  label: 'علامات الوقف',   icon: 'fa-circle-stop',  type: 'num', defaultVisible: false, extra: true },
+    { key: 'fatha',      label: 'الفتحات',        icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
+    { key: 'damma',      label: 'الضمات',         icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
+    { key: 'kasra',      label: 'الكسرات',        icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
+    { key: 'sukoon',     label: 'السكون',         icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
+    { key: 'shadda',     label: 'الشدّات',        icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
+    { key: 'tanwinFath', label: 'تنوين الفتح',    icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
+    { key: 'tanwinDamm', label: 'تنوين الضم',     icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
+    { key: 'tanwinKasr', label: 'تنوين الكسر',    icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
+    { key: 'madd',       label: 'المدود',         icon: 'fa-wave-square',  type: 'num', defaultVisible: false, extra: true },
+    { key: 'daggerAlif', label: 'الألف الخنجرية', icon: 'fa-pen-nib',      type: 'num', defaultVisible: false, extra: true },
 ];
 
 const COLUMN_BY_KEY = Object.fromEntries(COLUMNS.map(c => [c.key, c]));
+
+/* خيارات عمود "تحليل الكلمات" — يُعرض أحدها فقط حسب اختيار الإعدادات */
+const WORD_ANALYSIS_OPTIONS = [
+    { field: 'longestWord',  label: 'أطول كلمة (عثماني + ألف خنجرية)' },
+    { field: 'shortestWord', label: 'أقصر كلمة (عثماني + ألف خنجرية)' },
+    { field: 'startPhrase1', label: 'أكثر جملة بدأت بها الآيات' },
+    { field: 'endPhrase1',   label: 'أكثر جملة انتهت بها الآيات' },
+    { field: 'startPhrase2', label: 'ثاني أكثر جملة بداية' },
+];
+
+/* عناوين الأعمدة المساعدة: تحليل الكلمات يعكس الخيار المختار */
+function columnLabel(col) {
+    if (col.wordAnalysis) {
+        const opt = WORD_ANALYSIS_OPTIONS.find(o => o.field === state.settings.wordAnalysisField) || WORD_ANALYSIS_OPTIONS[0];
+        return opt.label;
+    }
+    return col.label;
+}
 
 /* ---------------------------------------------------------------------
    2) الحالة العامة للتطبيق
@@ -69,6 +108,12 @@ function formatNumber(value) {
 }
 
 function cellText(surah, col) {
+    // عمود تحليل الكلمات: المحتوى يتبع الحقل المختار في الإعدادات
+    if (col.wordAnalysis) {
+        const f = state.settings.wordAnalysisField || 'longestWord';
+        const wv = surah[f];
+        return (wv === undefined || wv === null || wv === '') ? PLACEHOLDER : wv;
+    }
     let v = surah[col.key];
     if (v === undefined || v === null || v === '') return PLACEHOLDER;
     if (col.key === 'disconnectedLetters') return (v === 'لا') ? '0' : v;
@@ -106,6 +151,7 @@ function defaultSettings() {
         fontSize: 11,
         favoritesOnly: false,
         lastSearch: '',
+        wordAnalysisField: 'longestWord',
         visibleColumns: COLUMNS.filter(c => c.defaultVisible).map(c => c.key),
     };
 }
@@ -232,7 +278,7 @@ function renderHeader() {
 
         const textSpan = document.createElement('span');
         textSpan.className = 'header-text';
-        textSpan.innerHTML = `<i class="fa-solid ${col.icon}"></i> ${col.label}`;
+        textSpan.innerHTML = `<i class="fa-solid ${col.icon}"></i> ${columnLabel(col)}`;
         th.appendChild(textSpan);
 
         const sortInd = document.createElement('span');
@@ -499,9 +545,18 @@ function openDetail(surah) {
     body.innerHTML = '';
 
     COLUMNS.forEach(col => {
+        if (col.wordAnalysis) return; // نعرض حقول تحليل الكلمات مفصّلة أدناه
         const item = document.createElement('div');
         item.className = 'detail-item' + (col.verse || col.key === 'allahNames' ? ' full' : '');
         item.innerHTML = `<div class="k">${col.label}</div><div class="v ${col.verse ? 'detail-verse' : ''}">${cellText(surah, col)}</div>`;
+        body.appendChild(item);
+    });
+    // حقول تحليل الكلمات والجُمل
+    WORD_ANALYSIS_OPTIONS.forEach(o => {
+        const v = surah[o.field];
+        const item = document.createElement('div');
+        item.className = 'detail-item';
+        item.innerHTML = `<div class="k">${o.label}</div><div class="v">${(v === undefined || v === null || v === '') ? PLACEHOLDER : v}</div>`;
         body.appendChild(item);
     });
 
@@ -519,31 +574,50 @@ function closeDetail() {
 /* ---------------------------------------------------------------------
    13) لوحة الإعدادات الشاملة
    --------------------------------------------------------------------- */
+function makeColumnToggle(col) {
+    const label = document.createElement('label');
+    label.className = 'column-item';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = isColumnVisible(col.key);
+    cb.addEventListener('change', () => {
+        const set = new Set(state.settings.visibleColumns);
+        if (cb.checked) set.add(col.key); else set.delete(col.key);
+        state.settings.visibleColumns = COLUMNS.filter(c => set.has(c.key)).map(c => c.key);
+        saveSettings();
+        renderHeader();
+        renderTable();
+    });
+    label.appendChild(cb);
+    const span = document.createElement('span');
+    span.innerHTML = `<i class="fa-solid ${col.icon}"></i> ${col.label}`;
+    label.appendChild(span);
+    return label;
+}
+
 function buildSettingsPanel() {
-    // قائمة الأعمدة القابلة للتأشير
+    // الأعمدة الأساسية (عدا البيانات الإضافية وعمود تحليل الكلمات)
     const list = document.getElementById('columnsList');
     list.innerHTML = '';
-    COLUMNS.forEach(col => {
-        const label = document.createElement('label');
-        label.className = 'column-item';
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.checked = isColumnVisible(col.key);
-        cb.addEventListener('change', () => {
-            const set = new Set(state.settings.visibleColumns);
-            if (cb.checked) set.add(col.key); else set.delete(col.key);
-            // الحفاظ على ترتيب COLUMNS
-            state.settings.visibleColumns = COLUMNS.filter(c => set.has(c.key)).map(c => c.key);
-            saveSettings();
-            renderHeader();
-            renderTable();
-        });
-        label.appendChild(cb);
-        const span = document.createElement('span');
-        span.innerHTML = `<i class="fa-solid ${col.icon}"></i> ${col.label}`;
-        label.appendChild(span);
-        list.appendChild(label);
-    });
+    COLUMNS.filter(c => !c.extra && !c.wordAnalysis).forEach(col => list.appendChild(makeColumnToggle(col)));
+
+    // البيانات الإضافية (مصحف ١٤٤١)
+    const extraList = document.getElementById('extraColumnsList');
+    if (extraList) {
+        extraList.innerHTML = '';
+        COLUMNS.filter(c => c.extra).forEach(col => extraList.appendChild(makeColumnToggle(col)));
+    }
+
+    // عمود تحليل الكلمات: إظهار + اختيار المحتوى من قائمة
+    const waShow = document.getElementById('setWordAnalysisShow');
+    if (waShow) waShow.checked = isColumnVisible('wordAnalysis');
+    const waSel = document.getElementById('setWordAnalysisField');
+    if (waSel) {
+        if (!waSel.options.length) {
+            waSel.innerHTML = WORD_ANALYSIS_OPTIONS.map(o => `<option value="${o.field}">${o.label}</option>`).join('');
+        }
+        waSel.value = state.settings.wordAnalysisField;
+    }
 
     // مزامنة عناصر التحكم مع الحالة
     document.getElementById('setTheme').checked = state.settings.theme === 'dark';
@@ -580,6 +654,38 @@ function bindSettingsControls() {
         state.settings.visibleColumns = COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
         saveSettings(); buildSettingsPanel(); renderHeader(); renderTable();
     });
+    // البيانات الإضافية: إظهار/إخفاء الكل
+    const extraShowAll = document.getElementById('extraShowAll');
+    if (extraShowAll) extraShowAll.addEventListener('click', () => {
+        const set = new Set(state.settings.visibleColumns);
+        COLUMNS.filter(c => c.extra).forEach(c => set.add(c.key));
+        state.settings.visibleColumns = COLUMNS.filter(c => set.has(c.key)).map(c => c.key);
+        saveSettings(); buildSettingsPanel(); renderHeader(); renderTable();
+    });
+    const extraHideAll = document.getElementById('extraHideAll');
+    if (extraHideAll) extraHideAll.addEventListener('click', () => {
+        const extra = new Set(COLUMNS.filter(c => c.extra).map(c => c.key));
+        state.settings.visibleColumns = state.settings.visibleColumns.filter(k => !extra.has(k));
+        saveSettings(); buildSettingsPanel(); renderHeader(); renderTable();
+    });
+    // عمود تحليل الكلمات: إظهار + اختيار المحتوى
+    const waShow = document.getElementById('setWordAnalysisShow');
+    if (waShow) waShow.addEventListener('change', e => {
+        const set = new Set(state.settings.visibleColumns);
+        if (e.target.checked) set.add('wordAnalysis'); else set.delete('wordAnalysis');
+        state.settings.visibleColumns = COLUMNS.filter(c => set.has(c.key)).map(c => c.key);
+        saveSettings(); renderHeader(); renderTable();
+    });
+    const waField = document.getElementById('setWordAnalysisField');
+    if (waField) waField.addEventListener('change', e => {
+        state.settings.wordAnalysisField = e.target.value;
+        if (!isColumnVisible('wordAnalysis')) {
+            const set = new Set(state.settings.visibleColumns); set.add('wordAnalysis');
+            state.settings.visibleColumns = COLUMNS.filter(c => set.has(c.key)).map(c => c.key);
+            if (waShow) waShow.checked = true;
+        }
+        saveSettings(); renderHeader(); renderTable();
+    });
     document.getElementById('resetAll').addEventListener('click', () => {
         if (confirm('استعادة جميع الإعدادات الافتراضية؟')) {
             state.settings = defaultSettings();
@@ -614,7 +720,11 @@ function closeSettings() {
    --------------------------------------------------------------------- */
 function rowForExport(surah) {
     const obj = { 'م': surah.id };
-    COLUMNS.forEach(col => { obj[col.label] = cellText(surah, col); });
+    COLUMNS.forEach(col => {
+        if (col.wordAnalysis) return; // تُصدَّر حقولها مفصّلة أدناه
+        obj[col.label] = cellText(surah, col);
+    });
+    WORD_ANALYSIS_OPTIONS.forEach(o => { obj[o.label] = surah[o.field] || PLACEHOLDER; });
     return obj;
 }
 

@@ -439,6 +439,19 @@ tbody tr:hover td.col-name { background: var(--bg-row-hover); }
 .column-item:hover { background: var(--bg-surface-alt); }
 .column-item input { width: 16px; height: 16px; cursor: pointer; }
 .columns-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+/* تذييل لوحة الإعدادات */
+.settings-footer {
+    margin-top: 10px;
+    padding-top: 16px;
+    border-top: 2px solid var(--border-soft);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+.settings-footer strong { color: var(--color-primary); }
+.settings-footer i { color: var(--color-info); margin-left: 4px; }
+[data-theme="dark"] .settings-footer strong { color: var(--badge-makki-text); }
 .btn-mini { flex: 1; padding: 8px; font-size: 0.8rem; border: 1px solid var(--border-soft); background: var(--bg-surface-alt); color: var(--text-main); border-radius: var(--radius-sm); cursor: pointer; transition: background var(--speed); }
 .btn-mini:hover { background: var(--bg-surface-alt2); }
 
