@@ -145,19 +145,40 @@ body.table-page .header,
 body.table-page .controls,
 body.table-page .progress-container,
 body.table-page .statistics { flex: 0 0 auto; }
-/* ترويسة مدمجة في صفحة الجدول لإفساح مساحة أكبر للجدول */
-body.table-page .header { padding: 14px 24px; }
-body.table-page .header h1 { font-size: 1.9rem; margin-bottom: 4px; }
-body.table-page .header .subtitle { font-size: 0.92rem; margin-bottom: 4px; }
+/* ترويسة مدمجة جدًا في صفحة الجدول: العنوان والروابط في سطر واحد */
+body.table-page .header { padding: 6px 16px; }
+body.table-page .header-content { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+body.table-page .header h1 { font-size: 1.2rem; margin: 0; }
+body.table-page .header .subtitle,
 body.table-page .header .description { display: none; }
-body.table-page .header-links { margin-top: 8px; }
-body.table-page .progress-container { padding: 0 25px 8px; }
-/* على الجوال: تمرير طبيعي للصفحة مع إبقاء تمرير داخلي للجدول ورأس مجمّد */
+body.table-page .header-links { margin: 0; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+body.table-page .header-links a { padding: 4px 10px; font-size: 0.76rem; white-space: nowrap; flex: 0 0 auto; }
+body.table-page .controls { padding: 6px 12px; }
+body.table-page .controls .btn { padding: 7px 14px; font-size: 13px; }
+body.table-page .progress-container { padding: 0 12px 4px; }
+/* شريط إحصائيات رفيع جدًا: بطاقات أفقية (أيقونة + رقم + وصف في سطر) */
+body.table-page .statistics { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 5px 12px; }
+body.table-page .stat-card {
+    flex: 0 0 auto; min-width: auto; padding: 3px 10px;
+    display: flex; align-items: center; gap: 6px;
+}
+body.table-page .stat-card::before { height: 0; }
+body.table-page .stat-card .stat-icon { font-size: 0.78rem; margin: 0; }
+body.table-page .stat-card .stat-number { font-size: 0.95rem; margin: 0; }
+body.table-page .stat-card .stat-label { font-size: 0.68rem; margin: 0; white-space: nowrap; }
+
+/* على الجوال: نفس الهيكل الثابت مع تكثيف أقوى ليأخذ الجدول معظم الشاشة */
 @media (max-width: 768px) {
-    body.table-page { height: auto; overflow: auto; padding: 10px; }
-    body.table-page .container { height: auto; display: block; }
-    body.table-page .table-container { max-height: 72vh; }
-    body.table-page .header .description { display: block; }
+    body.table-page { padding: 5px; }
+    body.table-page .container { height: calc(100dvh - 10px); }
+    body.table-page .header { padding: 6px 10px; }
+    body.table-page .header h1 { font-size: 1.05rem; }
+    body.table-page .header-links { gap: 5px; }
+    body.table-page .header-links a { font-size: .64rem; padding: 3px 7px; }
+    body.table-page .controls { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 6px 8px; gap: 5px; }
+    body.table-page .search-wrap { flex: 1 1 100%; min-width: 0; max-width: none; }
+    body.table-page .controls .btn { flex: 1 1 auto; width: auto; padding: 6px 7px; font-size: 11.5px; }
+    body.table-page .result-count { display: none; }
 }
 
 .header {
