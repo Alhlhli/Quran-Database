@@ -1,5 +1,5 @@
 /* Service Worker — يتيح عمل التطبيق دون اتصال (PWA) */
-const CACHE = 'quran-db-v8';
+const CACHE = 'quran-db-v9';
 const ASSETS = [
     'index.html',
     'stats.html',
