@@ -438,6 +438,10 @@ tbody tr:hover td.col-name { background: var(--bg-row-hover); }
 .column-item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
 .column-item:hover { background: var(--bg-surface-alt); }
 .column-item input { width: 16px; height: 16px; cursor: pointer; }
+.column-item[draggable="true"] { cursor: grab; }
+.column-item.dragging { opacity: 0.5; background: var(--bg-row-hover); }
+.drag-grip { color: var(--text-muted); cursor: grab; font-size: 0.8rem; }
+.drag-grip:active { cursor: grabbing; }
 .columns-actions { display: flex; gap: 8px; margin-top: 8px; }
 
 /* تذييل لوحة الإعدادات */

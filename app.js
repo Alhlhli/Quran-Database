@@ -15,41 +15,47 @@
    1) تعريف الأعمدة — مصدر واحد للحقيقة يقود الجدول والفرز والتصفية والتصدير
    --------------------------------------------------------------------- */
 const COLUMNS = [
-    { key: 'name',                label: 'اسم السورة',            icon: 'fa-book-quran',   type: 'text', defaultVisible: true },
-    { key: 'number',              label: 'رقمها',                 icon: 'fa-hashtag',      type: 'num',  defaultVisible: true },
-    { key: 'revelationOrder',     label: 'ترتيب النزول',          icon: 'fa-arrow-down-1-9', type: 'num', defaultVisible: true },
-    { key: 'verses',              label: 'الآيات',                icon: 'fa-list-ol',      type: 'num',  defaultVisible: true },
-    { key: 'words',               label: 'الكلمات',               icon: 'fa-font',         type: 'num',  defaultVisible: true },
-    { key: 'letters',             label: 'الحروف',                icon: 'fa-spell-check',  type: 'num',  defaultVisible: true },
-    { key: 'type',                label: 'التصنيف',               icon: 'fa-kaaba',        type: 'text', defaultVisible: true },
-    { key: 'disconnectedLetters', label: 'حروف مقطعة',            icon: 'fa-puzzle-piece', type: 'text', defaultVisible: false },
-    { key: 'sajdahs',             label: 'السجدات',               icon: 'fa-person-praying', type: 'num', defaultVisible: true },
-    { key: 'allah',               label: 'ذكر «الله»',            icon: 'fa-mosque',       type: 'num',  defaultVisible: true },
+    // ① التعريف
+    { key: 'name',                label: 'اسم السورة',            icon: 'fa-book-quran',     type: 'text', defaultVisible: true },
+    { key: 'number',              label: 'رقمها',                 icon: 'fa-hashtag',        type: 'num',  defaultVisible: true },
+    { key: 'type',                label: 'التصنيف',               icon: 'fa-kaaba',          type: 'text', defaultVisible: true },
+    { key: 'revelationOrder',     label: 'ترتيب النزول',          icon: 'fa-arrow-down-1-9', type: 'num',  defaultVisible: true },
+    // ② الإحصاء العددي
+    { key: 'verses',              label: 'الآيات',                icon: 'fa-list-ol',        type: 'num',  defaultVisible: true },
+    { key: 'words',               label: 'الكلمات',               icon: 'fa-font',           type: 'num',  defaultVisible: true },
+    { key: 'letters',             label: 'الحروف',                icon: 'fa-spell-check',    type: 'num',  defaultVisible: true },
+    { key: 'sajdahs',             label: 'السجدات',               icon: 'fa-person-praying', type: 'num',  defaultVisible: true },
+    { key: 'allah',               label: 'ذكر «الله»',            icon: 'fa-mosque',         type: 'num',  defaultVisible: true },
+    // ③ المذكورات
+    { key: 'prophets',            label: 'الأنبياء المذكورون',    icon: 'fa-users',          type: 'text', defaultVisible: true },
+    { key: 'allahNames',          label: 'أسماء الله المذكورة',   icon: 'fa-star-and-crescent', type: 'text', defaultVisible: false },
+    { key: 'numbers',             label: 'الأرقام المذكورة',      icon: 'fa-calculator',     type: 'text', defaultVisible: false },
+    { key: 'colors',              label: 'الألوان المذكورة',      icon: 'fa-palette',        type: 'text', defaultVisible: false },
+    { key: 'animals',             label: 'الحيوانات المذكورة',    icon: 'fa-dove',           type: 'text', defaultVisible: false },
+    // ④ تحليل الحروف
+    { key: 'disconnectedLetters', label: 'حروف مقطعة',            icon: 'fa-puzzle-piece',   type: 'text', defaultVisible: false },
+    { key: 'mostFrequentLetter',  label: 'أكثر حرف',              icon: 'fa-a',              type: 'text', defaultVisible: false },
+    { key: 'uniqueLetters',       label: 'الحروف الفريدة',        icon: 'fa-fingerprint',    type: 'num',  defaultVisible: false },
+    { key: 'missingLetters',      label: 'الحروف غير المذكورة',   icon: 'fa-ban',            type: 'text', defaultVisible: false },
+    { key: 'mostCommonEndLetter', label: 'أكثر نهاية (حرف)',      icon: 'fa-flag-checkered', type: 'text', defaultVisible: false },
+    { key: 'uniqueEndLetters',    label: 'نهايات الحروف الفريدة', icon: 'fa-fingerprint',    type: 'text', defaultVisible: false },
+    // ⑤ تحليل الكلمات والجُمل
+    { key: 'mostCommonLastWord',  label: 'أكثر كلمة نهاية',       icon: 'fa-flag',           type: 'text', defaultVisible: false },
+    { key: 'longestWord',         label: 'أطول كلمة',             icon: 'fa-maximize',       type: 'text', defaultVisible: false },
+    { key: 'shortestWord',        label: 'أقصر كلمة',             icon: 'fa-minimize',       type: 'text', defaultVisible: false },
+    { key: 'startPhrase1',        label: 'أكثر جملة بدأت بها الآيات',  icon: 'fa-quote-right', type: 'text', defaultVisible: false },
+    { key: 'endPhrase1',          label: 'أكثر جملة انتهت بها الآيات', icon: 'fa-quote-left',  type: 'text', defaultVisible: false },
+    // ⑥ الآيات
+    { key: 'longestVerse',        label: 'أطول آية',              icon: 'fa-maximize',       type: 'text', defaultVisible: false, verse: true },
+    { key: 'shortestVerse',       label: 'أقصر آية',              icon: 'fa-minimize',       type: 'text', defaultVisible: false, verse: true },
+    { key: 'avgWords',            label: 'متوسط الآية (كلمات)',   icon: 'fa-percent',        type: 'num',  defaultVisible: false },
+    { key: 'avgLetters',          label: 'متوسط الآية (حروف)',    icon: 'fa-percent',        type: 'num',  defaultVisible: false },
+
+    // ===== بيانات إضافية — تظهر من قسم "بيانات إضافية" بالإعدادات =====
     { key: 'firstWord',           label: 'أول كلمة',              icon: 'fa-quote-right',  type: 'text', defaultVisible: false, extra: true },
     { key: 'lastWord',            label: 'آخر كلمة',              icon: 'fa-quote-left',   type: 'text', defaultVisible: false, extra: true },
     { key: 'mostFrequentWord',    label: 'أكثر كلمة',             icon: 'fa-chart-simple', type: 'text', defaultVisible: false, extra: true },
-    { key: 'mostFrequentLetter',  label: 'أكثر حرف',              icon: 'fa-a',            type: 'text', defaultVisible: false },
-    { key: 'allahNames',          label: 'أسماء الله المذكورة',   icon: 'fa-star-and-crescent', type: 'text', defaultVisible: false },
-    { key: 'prophets',            label: 'الأنبياء المذكورون',    icon: 'fa-users',        type: 'text', defaultVisible: true },
-    { key: 'numbers',             label: 'الأرقام المذكورة',      icon: 'fa-calculator',   type: 'text', defaultVisible: false },
-    { key: 'colors',              label: 'الألوان المذكورة',      icon: 'fa-palette',      type: 'text', defaultVisible: false },
-    { key: 'animals',             label: 'الحيوانات المذكورة',    icon: 'fa-dove',         type: 'text', defaultVisible: false },
-    { key: 'longestVerse',        label: 'أطول آية',              icon: 'fa-maximize',     type: 'text', defaultVisible: false, verse: true },
-    { key: 'shortestVerse',       label: 'أقصر آية',              icon: 'fa-minimize',     type: 'text', defaultVisible: false, verse: true },
-    { key: 'avgWords',            label: 'متوسط الآية (كلمات)',   icon: 'fa-percent',      type: 'num',  defaultVisible: false },
-    { key: 'avgLetters',          label: 'متوسط الآية (حروف)',    icon: 'fa-percent',      type: 'num',  defaultVisible: false },
-    { key: 'uniqueLetters',       label: 'الحروف الفريدة',        icon: 'fa-fingerprint',  type: 'num',  defaultVisible: false },
-    { key: 'mostCommonEndLetter', label: 'أكثر نهاية (حرف)',      icon: 'fa-flag-checkered', type: 'text', defaultVisible: false },
-    { key: 'uniqueEndLetters',    label: 'نهايات الحروف الفريدة', icon: 'fa-fingerprint',  type: 'text', defaultVisible: false },
-    { key: 'mostCommonLastWord',  label: 'أكثر كلمة نهاية',       icon: 'fa-flag',         type: 'text', defaultVisible: false },
-    { key: 'missingLetters',      label: 'الحروف غير المذكورة',   icon: 'fa-ban',          type: 'text', defaultVisible: false },
-    // تحليل الكلمات والجُمل (أعمدة رئيسية)
-    { key: 'longestWord',         label: 'أطول كلمة',                 icon: 'fa-maximize',    type: 'text', defaultVisible: false },
-    { key: 'shortestWord',        label: 'أقصر كلمة',                 icon: 'fa-minimize',    type: 'text', defaultVisible: false },
-    { key: 'startPhrase1',        label: 'أكثر جملة بدأت بها الآيات',  icon: 'fa-quote-right', type: 'text', defaultVisible: false },
-    { key: 'endPhrase1',          label: 'أكثر جملة انتهت بها الآيات', icon: 'fa-quote-left',  type: 'text', defaultVisible: false },
-
-    // ===== بيانات إضافية (إحصاءات مصحف ١٤٤١) — تظهر من قسم "بيانات إضافية" بالإعدادات =====
+    // إحصاءات مصحف ١٤٤١
     { key: 'juzCount',   label: 'عدد الأجزاء',    icon: 'fa-layer-group',  type: 'num', defaultVisible: false, extra: true },
     { key: 'hizbCount',  label: 'عدد الأحزاب',    icon: 'fa-layer-group',  type: 'num', defaultVisible: false, extra: true },
     { key: 'pageCount',  label: 'عدد الصفحات',    icon: 'fa-file-lines',   type: 'num', defaultVisible: false, extra: true },
@@ -133,6 +139,7 @@ function defaultSettings() {
         favoritesOnly: false,
         lastSearch: '',
         visibleColumns: COLUMNS.filter(c => c.defaultVisible).map(c => c.key),
+        columnOrder: COLUMNS.filter(c => !c.extra).map(c => c.key), // ترتيب الأعمدة الرئيسية
     };
 }
 
@@ -166,8 +173,18 @@ function isColumnVisible(key) {
     return state.settings.visibleColumns.includes(key);
 }
 
+/* ترتيب الأعمدة وفق تفضيل المستخدم (الأعمدة الرئيسية مرتّبة، ثم الإضافية) */
+function orderedColumns() {
+    const order = state.settings.columnOrder || [];
+    const main = order.map(k => COLUMN_BY_KEY[k]).filter(c => c && !c.extra);
+    // إضافة أي أعمدة رئيسية جديدة غير موجودة في الترتيب المحفوظ
+    COLUMNS.filter(c => !c.extra && !order.includes(c.key)).forEach(c => main.push(c));
+    const extras = COLUMNS.filter(c => c.extra);
+    return [...main, ...extras];
+}
+
 function visibleColumns() {
-    return COLUMNS.filter(c => isColumnVisible(c.key));
+    return orderedColumns().filter(c => isColumnVisible(c.key));
 }
 
 /* تطبيق التفضيلات على الصفحة (السمة، الحركة، الكثافة، حجم الخط) */
@@ -545,9 +562,17 @@ function closeDetail() {
 /* ---------------------------------------------------------------------
    13) لوحة الإعدادات الشاملة
    --------------------------------------------------------------------- */
-function makeColumnToggle(col) {
+function makeColumnToggle(col, draggable) {
     const label = document.createElement('label');
     label.className = 'column-item';
+    label.dataset.key = col.key;
+    if (draggable) {
+        label.draggable = true;
+        const grip = document.createElement('i');
+        grip.className = 'fa-solid fa-grip-vertical drag-grip';
+        grip.title = 'اسحب لإعادة الترتيب';
+        label.appendChild(grip);
+    }
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = isColumnVisible(col.key);
@@ -566,11 +591,48 @@ function makeColumnToggle(col) {
     return label;
 }
 
+/* تفعيل إعادة الترتيب بالسحب والإفلات على قائمة الأعمدة الرئيسية */
+function getDragAfterElement(container, y) {
+    const els = [...container.querySelectorAll('.column-item:not(.dragging)')];
+    return els.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) return { offset, element: child };
+        return closest;
+    }, { offset: -Infinity }).element;
+}
+
+function enableDragReorder(listEl) {
+    let dragged = null;
+    listEl.querySelectorAll('.column-item').forEach(item => {
+        item.addEventListener('dragstart', () => { dragged = item; item.classList.add('dragging'); });
+        item.addEventListener('dragend', () => {
+            item.classList.remove('dragging');
+            // حفظ الترتيب الجديد من ترتيب العناصر في DOM
+            state.settings.columnOrder = [...listEl.querySelectorAll('.column-item')].map(el => el.dataset.key);
+            saveSettings();
+            renderHeader();
+            renderTable();
+        });
+    });
+    if (!listEl._dndBound) {
+        listEl._dndBound = true;
+        listEl.addEventListener('dragover', e => {
+            e.preventDefault();
+            if (!dragged) return;
+            const after = getDragAfterElement(listEl, e.clientY);
+            if (after == null) listEl.appendChild(dragged);
+            else listEl.insertBefore(dragged, after);
+        });
+    }
+}
+
 function buildSettingsPanel() {
-    // الأعمدة الأساسية (عدا البيانات الإضافية وعمود تحليل الكلمات)
+    // الأعمدة الأساسية (مرتّبة حسب تفضيل المستخدم، قابلة للسحب والإفلات)
     const list = document.getElementById('columnsList');
     list.innerHTML = '';
-    COLUMNS.filter(c => !c.extra).forEach(col => list.appendChild(makeColumnToggle(col)));
+    orderedColumns().filter(c => !c.extra).forEach(col => list.appendChild(makeColumnToggle(col, true)));
+    enableDragReorder(list);
 
     // البيانات الإضافية (مصحف ١٤٤١)
     const extraList = document.getElementById('extraColumnsList');
@@ -612,6 +674,7 @@ function bindSettingsControls() {
     });
     document.getElementById('colsReset').addEventListener('click', () => {
         state.settings.visibleColumns = COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
+        state.settings.columnOrder = COLUMNS.filter(c => !c.extra).map(c => c.key);
         saveSettings(); buildSettingsPanel(); renderHeader(); renderTable();
     });
     // البيانات الإضافية: إظهار/إخفاء الكل
