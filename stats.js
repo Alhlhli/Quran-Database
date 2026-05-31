@@ -162,61 +162,58 @@ function renderAllCharts(surahs) {
     const M = chartDir === 'desc' ? 'أكثر' : 'أقل';
     const TOP = chartDir === 'desc' ? 'أعلى' : 'أدنى';
     const LONG = chartDir === 'desc' ? 'أطول' : 'أقصر';
+    const hasExtra = surahs.some(s => typeof s.pageCount === 'number');
+    const sumField = key => surahs.reduce((a, s) => a + (typeof s[key] === 'number' ? s[key] : 0), 0);
 
-    // 1) توزيع مكي/مدني
+    /* ===== المجموعة ١: نظرة عامة (دوائر) ===== */
     const makki = surahs.filter(s => s.type === 'مكية').length;
     doughnut('توزيع السور (مكية / مدنية)', 'fa-kaaba',
         [['مكية', makki], ['مدنية', surahs.length - makki]], ['#3498db', '#27ae60']);
-
-    // 2) توزيع السجدات
     const saj = {};
     surahs.forEach(s => { const k = (s.sajdahs || 0) + ' سجدة'; saj[k] = (saj[k] || 0) + 1; });
     doughnut('توزيع السجدات على السور', 'fa-person-praying', Object.entries(saj));
 
-    // 3-6) أعمدة رقمية
+    /* ===== المجموعة ٢: أعلى/أدنى السور بمعيار رقمي ===== */
     bar(`${LONG} 10 سور (بعدد الآيات)`, 'fa-list-ol', topNumeric(surahs, 'verses', 10), 'آية');
     bar(`${M} 10 سور (بعدد الكلمات)`, 'fa-font', topNumeric(surahs, 'words', 10), 'كلمة');
     bar(`${M} 10 سور (بعدد الحروف)`, 'fa-spell-check', topNumeric(surahs, 'letters', 10), 'حرف');
+    bar(`${M} 10 سور (بالحروف الفريدة)`, 'fa-fingerprint', topNumeric(surahs, 'uniqueLetters', 10), 'حرف فريد');
+    bar(`${TOP} 10 سور (متوسط الكلمات بالآية)`, 'fa-percent', topNumeric(surahs, 'avgWords', 10), 'كلمة/آية');
     bar(`${M} 10 سور ذكرًا للفظ «الله»`, 'fa-mosque', topNumeric(surahs, 'allah', 10), 'مرة');
+    bar(`${M} 10 سور (ترتيب النزول)`, 'fa-arrow-down-1-9', topNumeric(surahs, 'revelationOrder', 10), 'الترتيب');
+    if (hasExtra) {
+        bar(`${TOP} 10 سور (متوسط الحروف بالآية)`, 'fa-ruler-horizontal', topNumeric(surahs, 'avgLetters', 10), 'حرف/آية');
+        bar(`${M} 10 سور (بعدد الصفحات)`, 'fa-file-lines', topNumeric(surahs, 'pageCount', 10), 'صفحة');
+        bar(`${M} 10 سور (بعدد الأسطر)`, 'fa-align-justify', topNumeric(surahs, 'lineCount', 10), 'سطر');
+        bar(`${M} 10 سور (بعلامات الوقف)`, 'fa-circle-stop', topNumeric(surahs, 'stopMarks', 10), 'علامة');
+        bar(`${M} 10 سور (بعدد المدود)`, 'fa-wave-square', topNumeric(surahs, 'madd', 10), 'مدّ');
+        bar(`${M} 10 سور (بالشدّات)`, 'fa-quran', topNumeric(surahs, 'shadda', 10), 'شدّة');
+        bar(`${M} 10 سور (بعدد النقاط)`, 'fa-braille', topNumeric(surahs, 'dotCount', 10), 'نقطة');
+        bar(`${M} 10 سور (بالألف الخنجرية)`, 'fa-pen-nib', topNumeric(surahs, 'daggerAlif', 10), 'ألف خنجرية');
+    }
 
-    // 7-11) أعمدة نصّية متعددة القيم — الألوان والأرقام مع دمج المتشابه
+    /* ===== المجموعة ٣: أكثر المذكورات في السور ===== */
     bar(`${M} الأنبياء ذكرًا`, 'fa-users', topMulti(surahs, 'prophets', 12), 'عدد السور');
     bar(`${M} الأسماء الحسنى ذكرًا`, 'fa-star-and-crescent', topMulti(surahs, 'allahNames', 12), 'عدد السور');
     bar(`${M} الألوان ذكرًا (مدموجة)`, 'fa-palette', topMulti(surahs, 'colors', 8, true), 'عدد السور');
     bar(`${M} الحيوانات ذكرًا`, 'fa-dove', topMulti(surahs, 'animals', 12), 'عدد السور');
     bar(`${M} الأرقام ذكرًا (مدموجة)`, 'fa-calculator', topMulti(surahs, 'numbers', 12, true), 'عدد السور');
 
-    // 12-13) توزيع قيم مفردة + الحروف المقطعة (ترتيب هجائي وبعدد الأحرف)
+    /* ===== المجموعة ٤: تحليل الحروف والكلمات ===== */
     bar('الحروف المقطعة (مرتّبة بعدد الأحرف ثم هجائيًا)', 'fa-puzzle-piece', disconnectedSorted(surahs, 16), 'عدد السور');
-    bar(`${M} حروف نهايات الآيات شيوعًا`, 'fa-flag-checkered', distribution(surahs, 'mostCommonEndLetter', 12), 'عدد السور');
-
-    // أعمدة رقمية إضافية مع كسر التعادل
-    bar(`${M} 10 سور (ترتيب النزول)`, 'fa-arrow-down-1-9', topNumeric(surahs, 'revelationOrder', 10), 'الترتيب');
-    bar(`${M} 10 سور (بالحروف الفريدة)`, 'fa-fingerprint', topNumeric(surahs, 'uniqueLetters', 10), 'حرف فريد');
-    bar(`${TOP} 10 سور (متوسط الكلمات بالآية)`, 'fa-percent', topNumeric(surahs, 'avgWords', 10), 'كلمة/آية');
-    bar(`${M} كلمات نهاية الآيات شيوعًا`, 'fa-flag', distribution(surahs, 'mostCommonLastWord', 12), 'عدد السور');
-    bar(`${M} الكلمات الأكثر تكرارًا داخل السور`, 'fa-chart-simple', topMulti(surahs, 'mostFrequentWord', 12, true), 'عدد السور');
     bar(`${M} حروف بداية السور شيوعًا`, 'fa-a', distribution(surahs, 'mostFrequentLetter', 10), 'عدد السور');
+    bar(`${M} الكلمات الأكثر تكرارًا داخل السور`, 'fa-chart-simple', topMulti(surahs, 'mostFrequentWord', 12, true), 'عدد السور');
+    bar(`${M} حروف نهايات الآيات شيوعًا`, 'fa-flag-checkered', distribution(surahs, 'mostCommonEndLetter', 12), 'عدد السور');
+    bar(`${M} كلمات نهاية الآيات شيوعًا`, 'fa-flag', distribution(surahs, 'mostCommonLastWord', 12), 'عدد السور');
 
-    // ===== إحصاءات مصحف ١٤٤١ =====
-    const sumField = key => surahs.reduce((a, s) => a + (typeof s[key] === 'number' ? s[key] : 0), 0);
-    if (surahs.some(s => typeof s.pageCount === 'number')) {
-        bar(`${M} 10 سور (بعدد الصفحات)`, 'fa-file-lines', topNumeric(surahs, 'pageCount', 10), 'صفحة');
-        bar(`${M} 10 سور (بعدد الأسطر)`, 'fa-align-justify', topNumeric(surahs, 'lineCount', 10), 'سطر');
-        bar(`${M} 10 سور (بعلامات الوقف)`, 'fa-circle-stop', topNumeric(surahs, 'stopMarks', 10), 'علامة');
-        bar(`${M} 10 سور (بعدد المدود)`, 'fa-wave-square', topNumeric(surahs, 'madd', 10), 'مدّ');
-        bar(`${M} 10 سور (بعدد النقاط)`, 'fa-braille', topNumeric(surahs, 'dotCount', 10), 'نقطة');
-        bar(`${M} 10 سور (بالألف الخنجرية)`, 'fa-pen-nib', topNumeric(surahs, 'daggerAlif', 10), 'ألف خنجرية');
-        bar(`${M} 10 سور (بالشدّات)`, 'fa-quran', topNumeric(surahs, 'shadda', 10), 'شدّة');
-
+    /* ===== المجموعة ٥: توزيع التشكيل في القرآن كله ===== */
+    if (hasExtra) {
         const diacritics = [
             ['فتحة', 'fatha'], ['ضمة', 'damma'], ['كسرة', 'kasra'], ['سكون', 'sukoon'],
             ['شدّة', 'shadda'], ['تنوين فتح', 'tanwinFath'], ['تنوين ضم', 'tanwinDamm'],
             ['تنوين كسر', 'tanwinKasr'], ['مدّ', 'madd'], ['ألف خنجرية', 'daggerAlif'],
         ].map(([label, key]) => [label, sumField(key)]).sort((a, b) => dirCmp(a[1], b[1]));
         bar('توزيع علامات التشكيل في القرآن كله', 'fa-quran', diacritics, 'العدد الكلي');
-
-        bar(`${TOP} 10 سور (متوسط الحروف بالآية)`, 'fa-ruler-horizontal', topNumeric(surahs, 'avgLetters', 10), 'حرف/آية');
     }
 }
 

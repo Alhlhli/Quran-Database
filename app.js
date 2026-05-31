@@ -137,6 +137,7 @@ function defaultSettings() {
         density: 'normal',
         fontSize: 14,
         favoritesOnly: false,
+        rowExpand: false,
         lastSearch: '',
         // إظهار جميع الأعمدة الرئيسية افتراضيًا (الإضافية تبقى اختيارية)
         visibleColumns: COLUMNS.filter(c => !c.extra).map(c => c.key),
@@ -194,6 +195,7 @@ function applySettingsToDom() {
     root.setAttribute('data-theme', state.settings.theme);
     root.setAttribute('data-motion', state.settings.motion ? 'on' : 'off');
     root.setAttribute('data-density', state.settings.density);
+    root.setAttribute('data-rows', state.settings.rowExpand ? 'expanded' : 'compact');
     // حجم الخط يُطبَّق على الجدول كله لأن أحجام الخلايا نسبية (em)
     root.style.setProperty('--cell-font', state.settings.fontSize + 'px');
     syncThemeControls();
@@ -668,6 +670,7 @@ function buildSettingsPanel() {
     document.getElementById('setFontSize').value = state.settings.fontSize;
     document.getElementById('fontSizeVal').textContent = state.settings.fontSize + 'px';
     document.getElementById('setFavOnly').checked = state.settings.favoritesOnly;
+    document.getElementById('setRowExpand').checked = state.settings.rowExpand;
 }
 
 function bindSettingsControls() {
@@ -687,6 +690,9 @@ function bindSettingsControls() {
     });
     document.getElementById('setFavOnly').addEventListener('change', e => {
         state.settings.favoritesOnly = e.target.checked; saveSettings(); applyAll();
+    });
+    document.getElementById('setRowExpand').addEventListener('change', e => {
+        state.settings.rowExpand = e.target.checked; applySettingsToDom(); saveSettings();
     });
     document.getElementById('colsShowAll').addEventListener('click', () => {
         state.settings.visibleColumns = COLUMNS.map(c => c.key);

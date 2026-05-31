@@ -382,6 +382,13 @@ td { white-space: nowrap; }
 .cell-verse { font-size: 0.85em; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
 .cell-longest { max-width: 440px; }
 th.th-longest { min-width: 200px; }
+
+/* وضع «توسعة البيانات»: تتوسّع الخلايا إلى أسطر متعددة بدل سطر واحد */
+[data-rows="expanded"] td { white-space: normal; word-break: break-word; }
+[data-rows="expanded"] .cell-tag { max-width: 240px; overflow: visible; text-overflow: clip; line-height: 1.7; }
+[data-rows="expanded"] .cell-verse { max-width: 420px; overflow: visible; text-overflow: clip; line-height: 1.8; text-align: justify; }
+[data-rows="expanded"] .cell-longest { max-width: 620px; }
+[data-rows="expanded"] td.surah-name { white-space: nowrap; }
 .cell-prophets { background: rgba(255, 243, 205, 0.6); }
 [data-theme="dark"] .cell-prophets { background: rgba(120, 95, 20, 0.35); }
 
