@@ -145,18 +145,17 @@ body.table-page .header,
 body.table-page .controls,
 body.table-page .progress-container,
 body.table-page .statistics { flex: 0 0 auto; }
-/* ترويسة مدمجة في صفحة الجدول: العنوان يمينًا، روابط الصفحات في المنتصف */
-body.table-page .header { padding: 6px 16px; }
-body.table-page .header-content { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: nowrap; }
-body.table-page .header h1 { font-size: 1.2rem; margin: 0; position: absolute; inset-inline-start: 0; top: 50%; transform: translateY(-50%); }
+/* ترويسة موحّدة في صفحة الجدول: العنوان يمينًا، ثم الروابط فالبحث والأزرار يسارًا (إطار واحد) */
+body.table-page .header { padding: 7px 16px; }
+body.table-page .header-content { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
+body.table-page .header h1 { font-size: 1.2rem; margin: 0; margin-inline-end: auto; flex: 0 0 auto; white-space: nowrap; }
 body.table-page .header .subtitle,
 body.table-page .header .description { display: none; }
-body.table-page .header-links { margin: 0; flex: 0 1 auto; max-width: 68%; justify-content: center; flex-wrap: nowrap; overflow-x: auto; }
-body.table-page .header-links a { padding: 4px 10px; font-size: 0.76rem; white-space: nowrap; flex: 0 0 auto; }
-/* شريط الأدوات: البحث يمينًا، الإعدادات والتصدير يسارًا */
-body.table-page .controls { padding: 6px 12px; flex-wrap: nowrap; }
-body.table-page .controls-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
-body.table-page .controls .btn { padding: 7px 14px; font-size: 13px; }
+body.table-page .header-links { margin: 0; flex: 0 1 auto; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; }
+body.table-page .header-links a { padding: 4px 9px; font-size: 0.74rem; white-space: nowrap; flex: 0 0 auto; }
+body.table-page .header-tools { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+body.table-page .header-tools .search-wrap { flex: 0 0 auto; width: 180px; min-width: 120px; max-width: 220px; }
+body.table-page .header-tools .btn { padding: 7px 12px; font-size: 12.5px; }
 body.table-page .progress-container { padding: 0 12px 4px; }
 /* شريط إحصائيات سفلي أوضح قليلًا (بطاقات أفقية) */
 body.table-page .statistics { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 7px; padding: 7px 12px; }
@@ -173,16 +172,17 @@ body.table-page .stat-card .stat-label { font-size: 0.74rem; margin: 0; white-sp
 @media (max-width: 768px) {
     body.table-page { padding: 5px; }
     body.table-page .container { height: calc(100dvh - 10px); }
-    body.table-page .header { padding: 6px 10px; }
+    body.table-page .header { padding: 6px 8px; }
     body.table-page .header-content { flex-wrap: wrap; justify-content: center; gap: 5px; }
-    body.table-page .header h1 { font-size: 1.05rem; flex: 1 1 100%; text-align: center; position: static; transform: none; }
+    body.table-page .header h1 { font-size: 1.05rem; flex: 1 1 100%; text-align: center; margin: 0; }
     body.table-page .header-links { flex: 1 1 100%; max-width: 100%; justify-content: center; gap: 5px; }
     body.table-page .header-links a { font-size: .64rem; padding: 3px 7px; }
-    body.table-page .controls { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 6px 8px; gap: 5px; }
-    body.table-page .search-wrap { flex: 1 1 100%; min-width: 0; max-width: none; }
-    body.table-page .controls-actions { flex: 1 1 100%; margin-inline-start: 0; gap: 5px; }
-    body.table-page .controls-actions .btn { flex: 1 1 auto; width: auto; padding: 7px 6px; font-size: 12px; }
-    body.table-page .result-count { display: none; }
+    /* الأدوات تحت الترويسة بصفٍّ واحد فقط: بحث + أزرار أيقونات */
+    body.table-page .header-tools { flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; justify-content: center; }
+    body.table-page .header-tools .search-wrap { flex: 1 1 auto; width: auto; min-width: 0; max-width: none; }
+    body.table-page .header-tools .btn { flex: 0 0 auto; padding: 8px 10px; }
+    body.table-page .header-tools .btn .btn-text { display: none; }
+    body.table-page .header-tools .btn i { margin: 0; }
 }
 
 .header {

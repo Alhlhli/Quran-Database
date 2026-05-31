@@ -25,29 +25,25 @@
                 <p class="subtitle">رواية حفص عن عاصم — جميع السور الـ114 مع البيانات الكاملة</p>
                 <p class="description">بيانات وإحصائيات مفصّلة لكل سورة مع الأنبياء والأسماء الحسنى المذكورة</p>
                 <nav class="header-links">
-                    <a href="stats.html"><i class="fa-solid fa-chart-pie"></i> صفحة الإحصائيات</a>
+                    <a href="stats.html"><i class="fa-solid fa-chart-pie"></i> الإحصائيات</a>
                     <a href="quiz.html"><i class="fa-solid fa-trophy"></i> المسابقة</a>
                     <a href="faq.html"><i class="fa-solid fa-circle-question"></i> أسئلة ومعلومات</a>
                     <a href="#" id="btnTutorial"><i class="fa-solid fa-graduation-cap"></i> جولة تعليمية</a>
-                    <a href="https://github.com/Alhlhli/Quran-Database" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> المستودع على GitHub</a>
+                    <a href="https://github.com/Alhlhli/Quran-Database" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>
                 </nav>
+                <!-- البحث والأزرار في نفس إطار الترويسة (يسارًا) -->
+                <div class="header-tools">
+                    <div class="search-wrap">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" class="search-box" id="searchBox" placeholder="بحث شامل...">
+                        <button class="search-clear" id="searchClear" title="مسح البحث" aria-label="مسح البحث">&times;</button>
+                    </div>
+                    <button class="btn btn-toggle" id="btnTheme" title="تبديل الوضع الفاتح/الغامق"><i class="fa-solid fa-moon"></i> <span class="btn-text" id="themeLabel">غامق</span></button>
+                    <button class="btn btn-primary" id="btnExportExcel" title="تصدير Excel"><i class="fa-solid fa-file-excel"></i> <span class="btn-text">Excel</span></button>
+                    <button class="btn btn-settings" id="btnSettings" title="الإعدادات"><i class="fa-solid fa-gear"></i> <span class="btn-text">الإعدادات</span></button>
+                </div>
             </div>
         </header>
-
-        <!-- شريط الأدوات (بدون قوائم الأنبياء/المكية المنسدلة) -->
-        <div class="controls">
-            <div class="search-wrap">
-                <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                <input type="text" class="search-box" id="searchBox" placeholder="بحث شامل في كل البيانات...">
-                <button class="search-clear" id="searchClear" title="مسح البحث" aria-label="مسح البحث">&times;</button>
-            </div>
-            <span class="result-count" id="resultCount"></span>
-            <div class="controls-actions">
-                <button class="btn btn-toggle" id="btnTheme" title="تبديل الوضع الفاتح/الغامق"><i class="fa-solid fa-moon"></i> <span id="themeLabel">غامق</span></button>
-                <button class="btn btn-primary" id="btnExportExcel"><i class="fa-solid fa-file-excel"></i> تصدير Excel</button>
-                <button class="btn btn-settings" id="btnSettings"><i class="fa-solid fa-gear"></i> الإعدادات</button>
-            </div>
-        </div>
 
         <!-- شريط التحميل -->
         <div class="progress-container">
