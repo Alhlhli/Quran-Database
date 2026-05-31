@@ -328,6 +328,8 @@ function createCell(surah, col) {
     } else if (col.type === 'text') td.classList.add('cell-tag');
     if (col.key === 'prophets' && text !== PLACEHOLDER) td.classList.add('cell-prophets');
     td.textContent = text;
+    // تلميح بالنص الكامل عند الاقتطاع
+    if (col.verse || (col.type === 'text' && String(text).length > 18)) td.title = text;
     return td;
 }
 
@@ -741,51 +743,63 @@ function closeSettings() {
 /* ---------------------------------------------------------------------
    14) التصدير إلى Excel — يشمل كل الأعمدة بغض النظر عن الظهور
    --------------------------------------------------------------------- */
-/* تصدير Excel كجدول منسّق: خط أكبر + عرض أعمدة بحسب المحتوى + اتجاه من اليمين لليسار */
-function exportToExcel() {
-    if (typeof XLSX === 'undefined') { toast('مكتبة التصدير غير متاحة'); return; }
+/* تصدير Excel كجدول منسّق عبر ExcelJS:
+   خط أكبر + عرض أعمدة بحسب المحتوى + اتجاه RTL + تصفية لكل الأعمدة + تجميد عند C2 */
+async function exportToExcel() {
+    if (typeof ExcelJS === 'undefined') { toast('مكتبة التصدير قيد التحميل، حاول بعد لحظات'); return; }
+    toast('جارٍ تجهيز ملف Excel...');
 
     const headers = ['م', ...COLUMNS.map(c => c.label)];
-    const rows = state.surahs.map(s => [s.id, ...COLUMNS.map(c => {
+    const dataRows = state.surahs.map(s => [s.id, ...COLUMNS.map(c => {
         const v = s[c.key];
         return (c.type === 'num' && typeof v === 'number') ? v : cellText(s, c);
     })]);
-    const aoa = [headers, ...rows];
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
 
-    // عرض كل عمود بحسب أطول محتوى فيه
-    ws['!cols'] = headers.map((h, ci) => {
-        let max = String(h).length;
-        for (const r of rows) {
-            const v = r[ci] == null ? '' : String(r[ci]);
-            const len = v.split('\n').reduce((m, line) => Math.max(m, line.length), 0);
-            if (len > max) max = len;
-        }
-        return { wch: Math.min(Math.max(max + 2, 6), 70) };
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('قاعدة بيانات القرآن', {
+        views: [{ rightToLeft: true, state: 'frozen', xSplit: 2, ySplit: 1, topLeftCell: 'C2' }],
     });
-    ws['!rows'] = [{ hpt: 24 }]; // ارتفاع صف الرأس
 
-    // تنسيق الخلايا (الخط/المحاذاة/الحدود/الرأس)
-    const range = XLSX.utils.decode_range(ws['!ref']);
-    const border = { style: 'thin', color: { rgb: 'D8DEE6' } };
-    for (let R = range.s.r; R <= range.e.r; R++) {
-        for (let C = range.s.c; C <= range.e.c; C++) {
-            const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
-            if (!cell) continue;
-            const head = R === 0;
-            cell.s = {
-                font: { name: 'Arial', sz: head ? 13 : 12, bold: head, color: { rgb: head ? 'FFFFFF' : '1B2735' } },
-                alignment: { horizontal: head ? 'center' : 'right', vertical: 'center', readingOrder: 2, wrapText: false },
-                fill: head ? { fgColor: { rgb: '2980B9' } } : { fgColor: { rgb: R % 2 ? 'F4F8FC' : 'FFFFFF' } },
-                border: { top: border, bottom: border, left: border, right: border },
-            };
-        }
-    }
+    ws.addRow(headers);
+    dataRows.forEach(r => ws.addRow(r));
 
-    const wb = XLSX.utils.book_new();
-    wb.Workbook = { Views: [{ RTL: true }] }; // اتجاه الورقة من اليمين لليسار
-    XLSX.utils.book_append_sheet(wb, ws, 'قاعدة بيانات القرآن');
-    XLSX.writeFile(wb, 'قاعدة_بيانات_القرآن_الكريم.xlsx');
+    const thin = { style: 'thin', color: { argb: 'FFD8DEE6' } };
+    const allBorders = { top: thin, bottom: thin, left: thin, right: thin };
+
+    // تنسيق صف الرأس
+    const headerRow = ws.getRow(1);
+    headerRow.height = 24;
+    headerRow.eachCell(cell => {
+        cell.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2980B9' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        cell.border = allBorders;
+    });
+
+    // تنسيق الخلايا + حساب عرض كل عمود بحسب المحتوى
+    ws.columns.forEach((col, i) => {
+        let max = String(headers[i]).length;
+        col.eachCell({ includeEmpty: false }, (cell, rowNumber) => {
+            if (rowNumber === 1) return;
+            cell.font = { name: 'Arial', size: 12 };
+            cell.alignment = { horizontal: 'right', vertical: 'middle' };
+            cell.border = allBorders;
+            const len = String(cell.value == null ? '' : cell.value).length;
+            if (len > max) max = len;
+        });
+        col.width = Math.min(Math.max(max + 2, 6), 70);
+    });
+
+    // رمز التصفية (AutoFilter) لجميع الأعمدة على صف الرأس
+    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
+
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'قاعدة_بيانات_القرآن_الكريم.xlsx';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
     toast('تم تصدير ملف Excel');
 }
 
