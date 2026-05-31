@@ -28,14 +28,20 @@ function splitItems(text) {
 
 const dirCmp = (a, b) => chartDir === 'desc' ? b - a : a - b;
 
-// تكرار القيم في عمود نصّي متعدد القيم (الأنبياء، الألوان...)
-function topMulti(surahs, key, limit) {
+// إزالة التوضيح بين قوسين لدمج المتشابه (مثل: الأبيض (بيضاء) → الأبيض)
+const mergeName = t => t.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+
+// تكرار القيم في عمود نصّي متعدد القيم — merge=true يدمج المتشابه قبل العدّ
+function topMulti(surahs, key, limit, merge) {
     const counts = {};
-    surahs.forEach(s => splitItems(s[key]).forEach(it => counts[it] = (counts[it] || 0) + 1));
+    surahs.forEach(s => splitItems(s[key]).forEach(it => {
+        const name = merge ? mergeName(it) : it;
+        if (name) counts[name] = (counts[name] || 0) + 1;
+    }));
     return Object.entries(counts).sort((a, b) => dirCmp(a[1], b[1])).slice(0, limit);
 }
 
-// توزيع القيم المفردة في عمود نصّي (الحروف المقطعة، أكثر نهاية...)
+// توزيع القيم المفردة في عمود نصّي (أكثر نهاية...)
 function distribution(surahs, key, limit) {
     const counts = {};
     surahs.forEach(s => {
@@ -46,13 +52,37 @@ function distribution(surahs, key, limit) {
     return Object.entries(counts).sort((a, b) => dirCmp(a[1], b[1])).slice(0, limit);
 }
 
-// أعلى/أدنى السور وفق عمود رقمي (حسب اتجاه الترتيب)
+// معايير كسر التعادل عند تساوي القيمة الأساسية (الأقل/الأكثر بمعيار آخر)
+const TIEBREAK = ['letters', 'words', 'verses', 'allah', 'pageCount', 'revelationOrder', 'number'];
+
+// أعلى/أدنى السور وفق عمود رقمي مع كسر التعادل بمعايير أخرى
 function topNumeric(surahs, key, limit) {
+    const keys = [key, ...TIEBREAK.filter(k => k !== key)];
+    const num = (s, k) => (typeof s[k] === 'number' ? s[k] : 0);
     return [...surahs]
         .filter(s => typeof s[key] === 'number')
-        .sort((a, b) => dirCmp(a[key], b[key]))
+        .sort((a, b) => {
+            for (const k of keys) {
+                if (num(a, k) !== num(b, k)) return dirCmp(num(a, k), num(b, k));
+            }
+            return 0;
+        })
         .slice(0, limit)
         .map(s => [s.name, s[key]]);
+}
+
+// الحروف المقطعة: الترتيب حسب عدد الأحرف ثم هجائيًا (مستقل عن اتجاه الرسوم)
+function disconnectedSorted(surahs, limit) {
+    const counts = {};
+    surahs.forEach(s => {
+        const v = s.disconnectedLetters;
+        if (!v || v === PLACEHOLDER || v === 'لا') return;
+        counts[v] = (counts[v] || 0) + 1;
+    });
+    const letterLen = v => v.replace(/\s/g, '').length;
+    return Object.entries(counts)
+        .sort((a, b) => letterLen(a[0]) - letterLen(b[0]) || a[0].localeCompare(b[0], 'ar'))
+        .slice(0, limit);
 }
 
 function cssVar(name) {
@@ -149,16 +179,24 @@ function renderAllCharts(surahs) {
     bar(`${M} 10 سور (بعدد الحروف)`, 'fa-spell-check', topNumeric(surahs, 'letters', 10), 'حرف');
     bar(`${M} 10 سور ذكرًا للفظ «الله»`, 'fa-mosque', topNumeric(surahs, 'allah', 10), 'مرة');
 
-    // 7-11) أعمدة نصّية متعددة القيم
-    bar(`${M} الأنبياء ذكرًا`, 'fa-users', topMulti(surahs, 'prophets', 10), 'عدد السور');
-    bar(`${M} الأسماء الحسنى ذكرًا`, 'fa-star-and-crescent', topMulti(surahs, 'allahNames', 10), 'عدد السور');
-    bar(`${M} الألوان ذكرًا`, 'fa-palette', topMulti(surahs, 'colors', 8), 'عدد السور');
-    bar(`${M} الحيوانات ذكرًا`, 'fa-dove', topMulti(surahs, 'animals', 10), 'عدد السور');
-    bar(`${M} الأرقام ذكرًا`, 'fa-calculator', topMulti(surahs, 'numbers', 10), 'عدد السور');
+    // 7-11) أعمدة نصّية متعددة القيم — الألوان والأرقام مع دمج المتشابه
+    bar(`${M} الأنبياء ذكرًا`, 'fa-users', topMulti(surahs, 'prophets', 12), 'عدد السور');
+    bar(`${M} الأسماء الحسنى ذكرًا`, 'fa-star-and-crescent', topMulti(surahs, 'allahNames', 12), 'عدد السور');
+    bar(`${M} الألوان ذكرًا (مدموجة)`, 'fa-palette', topMulti(surahs, 'colors', 8, true), 'عدد السور');
+    bar(`${M} الحيوانات ذكرًا`, 'fa-dove', topMulti(surahs, 'animals', 12), 'عدد السور');
+    bar(`${M} الأرقام ذكرًا (مدموجة)`, 'fa-calculator', topMulti(surahs, 'numbers', 12, true), 'عدد السور');
 
-    // 12-13) توزيع قيم مفردة
-    bar(`${M} الحروف المقطعة (فواتح السور)`, 'fa-puzzle-piece', distribution(surahs, 'disconnectedLetters', 12), 'عدد السور');
-    bar(`${M} حروف نهايات الآيات شيوعًا`, 'fa-flag-checkered', distribution(surahs, 'mostCommonEndLetter', 10), 'عدد السور');
+    // 12-13) توزيع قيم مفردة + الحروف المقطعة (ترتيب هجائي وبعدد الأحرف)
+    bar('الحروف المقطعة (مرتّبة بعدد الأحرف ثم هجائيًا)', 'fa-puzzle-piece', disconnectedSorted(surahs, 16), 'عدد السور');
+    bar(`${M} حروف نهايات الآيات شيوعًا`, 'fa-flag-checkered', distribution(surahs, 'mostCommonEndLetter', 12), 'عدد السور');
+
+    // أعمدة رقمية إضافية مع كسر التعادل
+    bar(`${M} 10 سور (ترتيب النزول)`, 'fa-arrow-down-1-9', topNumeric(surahs, 'revelationOrder', 10), 'الترتيب');
+    bar(`${M} 10 سور (بالحروف الفريدة)`, 'fa-fingerprint', topNumeric(surahs, 'uniqueLetters', 10), 'حرف فريد');
+    bar(`${TOP} 10 سور (متوسط الكلمات بالآية)`, 'fa-percent', topNumeric(surahs, 'avgWords', 10), 'كلمة/آية');
+    bar(`${M} كلمات نهاية الآيات شيوعًا`, 'fa-flag', distribution(surahs, 'mostCommonLastWord', 12), 'عدد السور');
+    bar(`${M} الكلمات الأكثر تكرارًا داخل السور`, 'fa-chart-simple', topMulti(surahs, 'mostFrequentWord', 12, true), 'عدد السور');
+    bar(`${M} حروف بداية السور شيوعًا`, 'fa-a', distribution(surahs, 'mostFrequentLetter', 10), 'عدد السور');
 
     // ===== إحصاءات مصحف ١٤٤١ =====
     const sumField = key => surahs.reduce((a, s) => a + (typeof s[key] === 'number' ? s[key] : 0), 0);
@@ -168,6 +206,8 @@ function renderAllCharts(surahs) {
         bar(`${M} 10 سور (بعلامات الوقف)`, 'fa-circle-stop', topNumeric(surahs, 'stopMarks', 10), 'علامة');
         bar(`${M} 10 سور (بعدد المدود)`, 'fa-wave-square', topNumeric(surahs, 'madd', 10), 'مدّ');
         bar(`${M} 10 سور (بعدد النقاط)`, 'fa-braille', topNumeric(surahs, 'dotCount', 10), 'نقطة');
+        bar(`${M} 10 سور (بالألف الخنجرية)`, 'fa-pen-nib', topNumeric(surahs, 'daggerAlif', 10), 'ألف خنجرية');
+        bar(`${M} 10 سور (بالشدّات)`, 'fa-quran', topNumeric(surahs, 'shadda', 10), 'شدّة');
 
         const diacritics = [
             ['فتحة', 'fatha'], ['ضمة', 'damma'], ['كسرة', 'kasra'], ['سكون', 'sukoon'],
