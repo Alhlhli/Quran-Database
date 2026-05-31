@@ -135,10 +135,11 @@ function defaultSettings() {
         theme: 'light',
         motion: true,
         density: 'normal',
-        fontSize: 11,
+        fontSize: 14,
         favoritesOnly: false,
         lastSearch: '',
-        visibleColumns: COLUMNS.filter(c => c.defaultVisible).map(c => c.key),
+        // إظهار جميع الأعمدة الرئيسية افتراضيًا (الإضافية تبقى اختيارية)
+        visibleColumns: COLUMNS.filter(c => !c.extra).map(c => c.key),
         columnOrder: COLUMNS.filter(c => !c.extra).map(c => c.key), // ترتيب الأعمدة الرئيسية
     };
 }
@@ -385,14 +386,12 @@ function renderTable() {
 /* ---------------------------------------------------------------------
    8) البحث والتصفية والفرز
    --------------------------------------------------------------------- */
+/* بحث شامل في جميع حقول قاعدة البيانات */
 function searchData(list, term) {
     if (!term) return list;
     const t = term.toLowerCase();
     return list.filter(s =>
-        s.name.toLowerCase().includes(t) ||
-        String(s.number).includes(t) ||
-        (s.prophets && s.prophets.toLowerCase().includes(t)) ||
-        (s.allahNames && s.allahNames.toLowerCase().includes(t))
+        Object.values(s).some(v => v != null && String(v).toLowerCase().includes(t))
     );
 }
 
@@ -518,6 +517,12 @@ function updateStats() {
     set('statFav', formatNumber(state.favorites.size));
     const withProphets = list.filter(s => s.prophets && s.prophets !== PLACEHOLDER).length;
     set('statProphets', formatNumber(withProphets));
+    // بطاقات إضافية
+    const sum = k => list.reduce((a, s) => a + (typeof s[k] === 'number' ? s[k] : 0), 0);
+    set('statLetters', formatNumber(sum('letters')));
+    set('statPages', formatNumber(Math.round(sum('pageCount'))));
+    set('statLines', formatNumber(sum('lineCount')));
+    set('statJuzHizb', `${Math.round(sum('juzCount'))} / ${Math.round(sum('hizbCount'))}`);
     const rc = document.getElementById('resultCount');
     if (rc) rc.textContent = `عرض ${list.length} من ${state.surahs.length} سورة`;
 }
@@ -567,7 +572,6 @@ function makeColumnToggle(col, draggable) {
     label.className = 'column-item';
     label.dataset.key = col.key;
     if (draggable) {
-        label.draggable = true;
         const grip = document.createElement('i');
         grip.className = 'fa-solid fa-grip-vertical drag-grip';
         grip.title = 'اسحب لإعادة الترتيب';
@@ -602,29 +606,43 @@ function getDragAfterElement(container, y) {
     }, { offset: -Infinity }).element;
 }
 
+/* إعادة الترتيب عبر Pointer Events لتعمل على الكمبيوتر واللمس (الجوال) معًا.
+   يبدأ السحب من المقبض فقط حتى يبقى تمرير القائمة ممكنًا. */
 function enableDragReorder(listEl) {
-    let dragged = null;
-    listEl.querySelectorAll('.column-item').forEach(item => {
-        item.addEventListener('dragstart', () => { dragged = item; item.classList.add('dragging'); });
-        item.addEventListener('dragend', () => {
-            item.classList.remove('dragging');
-            // حفظ الترتيب الجديد من ترتيب العناصر في DOM
-            state.settings.columnOrder = [...listEl.querySelectorAll('.column-item')].map(el => el.dataset.key);
-            saveSettings();
-            renderHeader();
-            renderTable();
-        });
+    if (listEl._dndBound) return;
+    listEl._dndBound = true;
+    let dragEl = null;
+
+    listEl.addEventListener('pointerdown', e => {
+        const grip = e.target.closest('.drag-grip');
+        if (!grip) return;
+        dragEl = grip.closest('.column-item');
+        if (!dragEl) return;
+        dragEl.classList.add('dragging');
+        listEl.setPointerCapture(e.pointerId);
+        e.preventDefault();
     });
-    if (!listEl._dndBound) {
-        listEl._dndBound = true;
-        listEl.addEventListener('dragover', e => {
-            e.preventDefault();
-            if (!dragged) return;
-            const after = getDragAfterElement(listEl, e.clientY);
-            if (after == null) listEl.appendChild(dragged);
-            else listEl.insertBefore(dragged, after);
-        });
-    }
+
+    listEl.addEventListener('pointermove', e => {
+        if (!dragEl) return;
+        e.preventDefault();
+        const after = getDragAfterElement(listEl, e.clientY);
+        if (after == null) listEl.appendChild(dragEl);
+        else if (after !== dragEl) listEl.insertBefore(dragEl, after);
+    });
+
+    const finish = e => {
+        if (!dragEl) return;
+        dragEl.classList.remove('dragging');
+        dragEl = null;
+        try { listEl.releasePointerCapture(e.pointerId); } catch (_) {}
+        state.settings.columnOrder = [...listEl.querySelectorAll('.column-item')].map(el => el.dataset.key);
+        saveSettings();
+        renderHeader();
+        renderTable();
+    };
+    listEl.addEventListener('pointerup', finish);
+    listEl.addEventListener('pointercancel', finish);
 }
 
 function buildSettingsPanel() {
@@ -673,7 +691,7 @@ function bindSettingsControls() {
         saveSettings(); buildSettingsPanel(); renderHeader(); renderTable();
     });
     document.getElementById('colsReset').addEventListener('click', () => {
-        state.settings.visibleColumns = COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
+        state.settings.visibleColumns = COLUMNS.filter(c => !c.extra).map(c => c.key);
         state.settings.columnOrder = COLUMNS.filter(c => !c.extra).map(c => c.key);
         saveSettings(); buildSettingsPanel(); renderHeader(); renderTable();
     });
@@ -755,11 +773,12 @@ function exportToCSV() {
    --------------------------------------------------------------------- */
 const TUTORIAL_KEY = 'quranTutorialSeen';
 const TUTORIAL_STEPS = [
-    { icon: 'fa-book-quran', title: 'مرحبًا بك 👋', body: 'هذه قاعدة بيانات تفاعلية لجميع سور القرآن الكريم الـ114، مع 27 حقلًا من المعلومات لكل سورة.' },
-    { icon: 'fa-magnifying-glass', title: 'ابحث بسهولة', body: 'اكتب في صندوق البحث للوصول إلى سورة باسمها أو رقمها، أو ابحث عن نبيٍّ أو اسمٍ من أسماء الله الحسنى.' },
+    { icon: 'fa-book-quran', title: 'مرحبًا بك 👋', body: 'قاعدة بيانات تفاعلية لجميع سور القرآن الكريم الـ114، مع عشرات الحقول والإحصائيات الدقيقة لكل سورة.' },
+    { icon: 'fa-magnifying-glass', title: 'ابحث في كل شيء', body: 'صندوق البحث يبحث في جميع بيانات القاعدة: الأسماء، الأنبياء، الأسماء الحسنى، الأرقام، الألوان، الحيوانات، الكلمات وغيرها.' },
     { icon: 'fa-sort', title: 'رتّب وصفِّ', body: 'انقر على عنوان أي عمود لترتيبه تصاعديًا/تنازليًا، واضغط أيقونة ▼ بجانب العنوان لتصفية القيم.' },
-    { icon: 'fa-gear', title: 'خصّص كل شيء', body: 'من زر الإعدادات: غيّر الوضع الليلي، حجم الخط، الأعمدة الظاهرة، والمزيد. وزر القمر/الشمس يبدّل الثيم بسرعة.' },
-    { icon: 'fa-star', title: 'المفضلة والإحصائيات والمسابقة', body: 'أضف السور إلى المفضلة بالنجمة ⭐، وتفقّد صفحة الإحصائيات للرسوم البيانية، واختبر معلوماتك في صفحة «المسابقة» 🏆. استمتع! 🌙' },
+    { icon: 'fa-table-columns', title: 'تحكّم بالأعمدة', body: 'من الإعدادات: أظهِر/أخفِ الأعمدة، واسحب المقبض ⋮⋮ لإعادة ترتيبها، وفعّل «البيانات الإضافية» (مصحف ١٤٤١)، وكبّر حجم الخط حتى 20.' },
+    { icon: 'fa-palette', title: 'المظهر والتفضيلات', body: 'بدّل الوضع الليلي بزر 🌙/☀️ أو من الإعدادات، وكلّ تفضيلاتك تُحفظ تلقائيًا في جهازك.' },
+    { icon: 'fa-star', title: 'المفضلة والإحصائيات والمسابقة', body: 'ميّز السور بالنجمة ⭐، وتفقّد صفحة الإحصائيات (20 رسمًا بيانيًا)، واختبر معلوماتك في «المسابقة» 🏆. اسحب يمينًا/يسارًا للتنقل. استمتع! 🌙' },
 ];
 let tutStep = 0;
 
@@ -774,6 +793,12 @@ function renderTutorial() {
     document.getElementById('tutNext').textContent = tutStep === TUTORIAL_STEPS.length - 1 ? 'ابدأ الآن' : 'التالي';
 }
 
+function gotoTutStep(delta) {
+    const n = tutStep + delta;
+    if (n >= 0 && n < TUTORIAL_STEPS.length) { tutStep = n; renderTutorial(); }
+    else if (n >= TUTORIAL_STEPS.length) closeTutorial();
+}
+
 function openTutorial() { tutStep = 0; renderTutorial(); document.getElementById('onboarding').classList.add('open'); }
 function closeTutorial() {
     document.getElementById('onboarding').classList.remove('open');
@@ -783,10 +808,20 @@ function closeTutorial() {
 function bindTutorial() {
     document.getElementById('btnTutorial').addEventListener('click', e => { e.preventDefault(); openTutorial(); });
     document.getElementById('tutorialSkip').addEventListener('click', closeTutorial);
-    document.getElementById('tutPrev').addEventListener('click', () => { if (tutStep > 0) { tutStep--; renderTutorial(); } });
-    document.getElementById('tutNext').addEventListener('click', () => {
-        if (tutStep < TUTORIAL_STEPS.length - 1) { tutStep++; renderTutorial(); }
-        else closeTutorial();
+    const finishBtn = document.getElementById('tutFinish');
+    if (finishBtn) finishBtn.addEventListener('click', closeTutorial);
+    document.getElementById('tutPrev').addEventListener('click', () => gotoTutStep(-1));
+    document.getElementById('tutNext').addEventListener('click', () => gotoTutStep(1));
+
+    // دعم السحب (اللمس والماوس) للتنقل بين الخطوات
+    const card = document.querySelector('#onboarding .onboarding-card');
+    let sx = null;
+    card.addEventListener('pointerdown', e => { sx = e.clientX; });
+    card.addEventListener('pointerup', e => {
+        if (sx == null) return;
+        const dx = e.clientX - sx; sx = null;
+        if (Math.abs(dx) < 45) return;       // تجاهل النقرات الصغيرة
+        gotoTutStep(dx < 0 ? 1 : -1);        // يسار = التالي، يمين = السابق
     });
 }
 

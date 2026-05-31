@@ -33,6 +33,8 @@
         }
         .chart-card h3 i { color: var(--color-info); }
         .chart-wrap { position: relative; height: 300px; }
+        .charts-toolbar { display: flex; align-items: center; gap: 12px; padding: 4px 25px 0; flex-wrap: wrap; }
+        .toolbar-hint { color: var(--text-muted); font-size: .82rem; }
     </style>
 </head>
 <body>
@@ -51,6 +53,14 @@
         </header>
 
         <section class="statistics" id="summaryCards"></section>
+
+        <div class="charts-toolbar">
+            <button class="btn btn-secondary" id="dirToggle">
+                <i class="fa-solid fa-arrow-down-wide-short"></i> <span id="dirLabel">الأكثر أولًا</span>
+            </button>
+            <span class="toolbar-hint">اضغط لعرض الأقل/الأكثر</span>
+        </div>
+
         <section class="charts-grid" id="chartsGrid"></section>
     </div>
 </body>

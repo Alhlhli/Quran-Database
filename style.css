@@ -337,28 +337,29 @@ tbody tr:hover td.col-name { background: var(--bg-row-hover); }
 /* =====================================================================
    7) بطاقات الإحصائيات
    ===================================================================== */
+/* تذييل إحصائي مدمج (بطاقات صغيرة، تدفّق عادي غير مثبّت) */
 .statistics {
-    padding: 25px;
+    padding: 14px 16px;
     background: linear-gradient(135deg, var(--bg-surface-alt) 0%, var(--bg-surface-alt2) 100%);
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
 }
 .stat-card {
     background: var(--bg-surface);
-    padding: 20px;
-    border-radius: var(--radius-md);
+    padding: 10px 8px;
+    border-radius: var(--radius-sm);
     text-align: center;
     box-shadow: var(--shadow-sm);
-    transition: all var(--speed);
+    transition: transform var(--speed), box-shadow var(--speed);
     position: relative;
     overflow: hidden;
 }
-.stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-.stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
-.stat-icon { font-size: 1.4rem; color: var(--color-info); margin-bottom: 6px; }
-.stat-number { font-size: 2rem; font-weight: bold; color: var(--color-info); margin-bottom: 4px; }
-.stat-label { color: var(--text-muted); font-size: 0.9rem; font-weight: 500; }
+.stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.stat-icon { font-size: 1rem; color: var(--color-info); margin-bottom: 2px; }
+.stat-number { font-size: 1.35rem; font-weight: bold; color: var(--color-info); margin-bottom: 2px; }
+.stat-label { color: var(--text-muted); font-size: 0.72rem; font-weight: 500; }
 
 /* =====================================================================
    8) لوحة الإعدادات (Drawer)
@@ -440,7 +441,7 @@ tbody tr:hover td.col-name { background: var(--bg-row-hover); }
 .column-item input { width: 16px; height: 16px; cursor: pointer; }
 .column-item[draggable="true"] { cursor: grab; }
 .column-item.dragging { opacity: 0.5; background: var(--bg-row-hover); }
-.drag-grip { color: var(--text-muted); cursor: grab; font-size: 0.8rem; }
+.drag-grip { color: var(--text-muted); cursor: grab; font-size: 0.8rem; touch-action: none; padding: 0 2px; }
 .drag-grip:active { cursor: grabbing; }
 .columns-actions { display: flex; gap: 8px; margin-top: 8px; }
 
@@ -592,7 +593,9 @@ tbody tr:hover td.col-name { background: var(--bg-row-hover); }
 .onboarding-dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--border-soft); transition: background var(--speed); }
 .onboarding-dots span.active { background: var(--color-info); transform: scale(1.15); }
 .onboarding-actions { display: flex; gap: 10px; justify-content: center; }
-.onboarding-actions .btn-mini { flex: 0 0 auto; padding: 9px 22px; }
+.onboarding-actions .btn-mini { flex: 0 0 auto; padding: 9px 18px; }
+.onboarding-hint { margin-top: 12px; font-size: 0.78rem; color: var(--text-muted); }
+.onboarding-card { touch-action: pan-y; }
 
 /* =====================================================================
    12) التجاوب
@@ -604,4 +607,10 @@ tbody tr:hover td.col-name { background: var(--bg-row-hover); }
     .header h1 { font-size: 1.7rem; }
     .btn { width: 100%; justify-content: center; }
     .detail-grid { grid-template-columns: 1fr; }
+    /* بطاقات إحصائية مدمجة جدًا على الجوال (تدفّق عادي غير مثبّت) */
+    .statistics { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 7px; padding: 10px; }
+    .stat-card { padding: 7px 5px; }
+    .stat-number { font-size: 1.05rem; }
+    .stat-label { font-size: 0.62rem; }
+    .stat-icon { font-size: 0.85rem; }
 }

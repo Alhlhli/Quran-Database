@@ -71,6 +71,10 @@
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-list-ol"></i></div><div class="stat-number" id="statVerses">0</div><div class="stat-label">إجمالي الآيات</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-font"></i></div><div class="stat-number" id="statWords">0</div><div class="stat-label">إجمالي الكلمات</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-person-praying"></i></div><div class="stat-number" id="statSajdahs">0</div><div class="stat-label">السجدات</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-spell-check"></i></div><div class="stat-number" id="statLetters">0</div><div class="stat-label">إجمالي الحروف</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-file-lines"></i></div><div class="stat-number" id="statPages">0</div><div class="stat-label">الصفحات (١٤٤١)</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-align-justify"></i></div><div class="stat-number" id="statLines">0</div><div class="stat-label">إجمالي الأسطر</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div><div class="stat-number" id="statJuzHizb">0 / 0</div><div class="stat-label">الأجزاء / الأحزاب</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-users"></i></div><div class="stat-number" id="statProphets">0</div><div class="stat-label">سور بها أنبياء</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-star"></i></div><div class="stat-number" id="statFav">0</div><div class="stat-label">المفضلة</div></div>
         </section>
@@ -105,8 +109,8 @@
                     </select>
                 </div>
                 <div class="setting-row">
-                    <label for="setFontSize">حجم الخط <span id="fontSizeVal">11px</span></label>
-                    <input class="range-input" type="range" id="setFontSize" min="9" max="16" step="1">
+                    <label for="setFontSize">حجم الخط <span id="fontSizeVal">14px</span></label>
+                    <input class="range-input" type="range" id="setFontSize" min="10" max="20" step="1">
                 </div>
             </div>
 
@@ -172,8 +176,10 @@
             <div class="onboarding-dots" id="tutDots"></div>
             <div class="onboarding-actions">
                 <button class="btn-mini" id="tutPrev">السابق</button>
+                <button class="btn-mini" id="tutFinish"><i class="fa-solid fa-xmark"></i> إنهاء</button>
                 <button class="btn btn-primary" id="tutNext">التالي</button>
             </div>
+            <p class="onboarding-hint"><i class="fa-solid fa-hand-pointer"></i> اسحب يمينًا/يسارًا للتنقل</p>
         </div>
     </div>
 
