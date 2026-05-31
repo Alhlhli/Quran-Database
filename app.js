@@ -739,33 +739,54 @@ function closeSettings() {
 }
 
 /* ---------------------------------------------------------------------
-   14) التصدير (Excel / CSV) — يعتمد على كل الأعمدة بغض النظر عن الظهور
+   14) التصدير إلى Excel — يشمل كل الأعمدة بغض النظر عن الظهور
    --------------------------------------------------------------------- */
-function rowForExport(surah) {
-    const obj = { 'م': surah.id };
-    COLUMNS.forEach(col => { obj[col.label] = cellText(surah, col); });
-    return obj;
-}
-
+/* تصدير Excel كجدول منسّق: خط أكبر + عرض أعمدة بحسب المحتوى + اتجاه من اليمين لليسار */
 function exportToExcel() {
     if (typeof XLSX === 'undefined') { toast('مكتبة التصدير غير متاحة'); return; }
-    const ws = XLSX.utils.json_to_sheet(state.surahs.map(rowForExport));
+
+    const headers = ['م', ...COLUMNS.map(c => c.label)];
+    const rows = state.surahs.map(s => [s.id, ...COLUMNS.map(c => {
+        const v = s[c.key];
+        return (c.type === 'num' && typeof v === 'number') ? v : cellText(s, c);
+    })]);
+    const aoa = [headers, ...rows];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+    // عرض كل عمود بحسب أطول محتوى فيه
+    ws['!cols'] = headers.map((h, ci) => {
+        let max = String(h).length;
+        for (const r of rows) {
+            const v = r[ci] == null ? '' : String(r[ci]);
+            const len = v.split('\n').reduce((m, line) => Math.max(m, line.length), 0);
+            if (len > max) max = len;
+        }
+        return { wch: Math.min(Math.max(max + 2, 6), 70) };
+    });
+    ws['!rows'] = [{ hpt: 24 }]; // ارتفاع صف الرأس
+
+    // تنسيق الخلايا (الخط/المحاذاة/الحدود/الرأس)
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    const border = { style: 'thin', color: { rgb: 'D8DEE6' } };
+    for (let R = range.s.r; R <= range.e.r; R++) {
+        for (let C = range.s.c; C <= range.e.c; C++) {
+            const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+            if (!cell) continue;
+            const head = R === 0;
+            cell.s = {
+                font: { name: 'Arial', sz: head ? 13 : 12, bold: head, color: { rgb: head ? 'FFFFFF' : '1B2735' } },
+                alignment: { horizontal: head ? 'center' : 'right', vertical: 'center', readingOrder: 2, wrapText: false },
+                fill: head ? { fgColor: { rgb: '2980B9' } } : { fgColor: { rgb: R % 2 ? 'F4F8FC' : 'FFFFFF' } },
+                border: { top: border, bottom: border, left: border, right: border },
+            };
+        }
+    }
+
     const wb = XLSX.utils.book_new();
+    wb.Workbook = { Views: [{ RTL: true }] }; // اتجاه الورقة من اليمين لليسار
     XLSX.utils.book_append_sheet(wb, ws, 'قاعدة بيانات القرآن');
     XLSX.writeFile(wb, 'قاعدة_بيانات_القرآن_الكريم.xlsx');
     toast('تم تصدير ملف Excel');
-}
-
-function exportToCSV() {
-    const headers = ['م', ...COLUMNS.map(c => c.label)];
-    const rows = state.surahs.map(s => [s.id, ...COLUMNS.map(c => `"${String(cellText(s, c)).replace(/"/g, '""')}"`)].join(','));
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'قاعدة_بيانات_القرآن_الكريم.csv';
-    link.click();
-    toast('تم تصدير ملف CSV');
 }
 
 /* ---------------------------------------------------------------------
@@ -842,7 +863,6 @@ function bindGlobalEvents() {
     });
     document.getElementById('btnTheme').addEventListener('click', () => setTheme(state.settings.theme === 'dark' ? 'light' : 'dark'));
     document.getElementById('btnExportExcel').addEventListener('click', exportToExcel);
-    document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
     document.getElementById('btnSettings').addEventListener('click', openSettings);
     document.getElementById('drawerClose').addEventListener('click', closeSettings);
     document.getElementById('detailClose').addEventListener('click', closeDetail);

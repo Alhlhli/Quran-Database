@@ -11,8 +11,8 @@
     <link rel="stylesheet" href="style.css">
     <!-- أيقونات Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- مكتبة تصدير Excel -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+    <!-- مكتبة تصدير Excel مع دعم التنسيق (خط/عرض أعمدة/اتجاه) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" defer></script>
     <script src="app.js" defer></script>
 </head>
 <body class="table-page">
@@ -42,10 +42,11 @@
                 <button class="search-clear" id="searchClear" title="مسح البحث" aria-label="مسح البحث">&times;</button>
             </div>
             <span class="result-count" id="resultCount"></span>
-            <button class="btn btn-toggle" id="btnTheme" title="تبديل الوضع الفاتح/الغامق"><i class="fa-solid fa-moon"></i> <span id="themeLabel">غامق</span></button>
-            <button class="btn btn-primary" id="btnExportExcel"><i class="fa-solid fa-file-excel"></i> Excel</button>
-            <button class="btn btn-secondary" id="btnExportCSV"><i class="fa-solid fa-file-csv"></i> CSV</button>
-            <button class="btn btn-settings" id="btnSettings"><i class="fa-solid fa-gear"></i> الإعدادات</button>
+            <div class="controls-actions">
+                <button class="btn btn-toggle" id="btnTheme" title="تبديل الوضع الفاتح/الغامق"><i class="fa-solid fa-moon"></i> <span id="themeLabel">غامق</span></button>
+                <button class="btn btn-primary" id="btnExportExcel"><i class="fa-solid fa-file-excel"></i> تصدير Excel</button>
+                <button class="btn btn-settings" id="btnSettings"><i class="fa-solid fa-gear"></i> الإعدادات</button>
+            </div>
         </div>
 
         <!-- شريط التحميل -->
