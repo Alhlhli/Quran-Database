@@ -9,80 +9,241 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        .quiz-wrap { padding: 25px; max-width: 820px; margin: 0 auto; }
+        /* تحسينات عامة على حاوية المسابقة */
+        .quiz-wrap { 
+            padding: 30px 20px; 
+            max-width: 850px; 
+            margin: 0 auto; 
+        }
 
-        /* اختيار المستوى */
-        .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0; }
+        /* اختيار المستوى - شبكة مرنة متجاوبة */
+        .levels { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
+            gap: 16px; 
+            margin: 24px 0; 
+        }
         .level-card {
-            background: var(--bg-surface); border: 2px solid var(--border-soft);
-            border-radius: var(--radius-md); padding: 20px 12px; text-align: center;
-            cursor: pointer; transition: all var(--speed); box-shadow: var(--shadow-sm);
+            background: var(--bg-surface); 
+            border: 2px solid var(--border-soft);
+            border-radius: var(--radius-md); 
+            padding: 24px 16px; 
+            text-align: center;
+            cursor: pointer; 
+            transition: transform var(--speed) ease, border-color var(--speed) ease, box-shadow var(--speed) ease; 
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
         }
-        .level-card:hover { transform: translateY(-3px); }
-        .level-card.selected { border-color: var(--color-info); box-shadow: 0 0 0 3px rgba(52,152,219,.2); }
-        .level-card .lc-icon { font-size: 1.8rem; margin-bottom: 8px; color: var(--color-info); }
-        .level-card h3 { color: var(--text-main); margin-bottom: 4px; }
-        .level-card p { color: var(--text-muted); font-size: .8rem; }
+        .level-card:hover { 
+            transform: translateY(-4px); 
+            border-color: var(--color-info);
+            box-shadow: var(--shadow-md);
+        }
+        .level-card.selected { 
+            border-color: var(--color-info); 
+            background: linear-gradient(135deg, rgba(44, 62, 80, 0.05), rgba(22, 160, 133, 0.05));
+            box-shadow: 0 0 0 4px rgba(44, 62, 80, 0.15); 
+        }
+        .level-card .lc-icon { 
+            font-size: 2rem; 
+            margin-bottom: 12px; 
+            color: var(--color-info); 
+            transition: transform var(--speed) ease;
+        }
+        .level-card:hover .lc-icon {
+            transform: scale(1.1);
+        }
+        .level-card h3 { 
+            color: var(--text-main); 
+            margin-bottom: 6px; 
+            font-size: 1.15rem;
+        }
+        .level-card p { 
+            color: var(--text-muted); 
+            font-size: 0.85rem; 
+            line-height: 1.4;
+        }
 
-        .start-row { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
-        .best-scores { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
-        .best-chip { background: var(--bg-surface-alt); color: var(--text-main); padding: 6px 14px; border-radius: var(--radius-pill); font-size: .85rem; }
-        .best-chip i { color: var(--color-gold); }
+        /* عناصر التحكم والترتيب */
+        .start-row { 
+            display: flex; 
+            gap: 16px; 
+            align-items: center; 
+            justify-content: center; 
+            flex-wrap: wrap; 
+            margin-top: 24px; 
+            background: var(--bg-surface-alt);
+            padding: 16px;
+            border-radius: var(--radius-md);
+        }
+        .best-scores { 
+            display: flex; 
+            gap: 12px; 
+            justify-content: center; 
+            flex-wrap: wrap; 
+            margin-top: 20px; 
+        }
+        .best-chip { 
+            background: var(--bg-surface); 
+            color: var(--text-main); 
+            padding: 8px 16px; 
+            border-radius: var(--radius-pill); 
+            font-size: 0.88rem; 
+            border: 1px solid var(--border-soft);
+            box-shadow: var(--shadow-xs);
+        }
+        .best-chip i { color: var(--color-gold); margin-left: 4px; }
 
-        /* شاشة السؤال */
-        .quiz-card { background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); padding: 22px; }
-        .q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: var(--text-muted); font-size: .9rem; flex-wrap: wrap; gap: 8px; }
+        /* شاشة الكارت الخاص بالسؤال */
+        .quiz-card { 
+            background: var(--bg-surface); 
+            border-radius: var(--radius-md); 
+            box-shadow: var(--shadow-md); 
+            padding: 28px; 
+            border-top: 4px solid var(--color-info);
+        }
+        .q-head { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 16px; 
+            color: var(--text-muted); 
+            font-size: 0.9rem; 
+            flex-wrap: wrap; 
+            gap: 12px; 
+        }
         .q-head .q-score { color: var(--color-info); font-weight: bold; }
-        .q-level-tag { background: var(--color-info); color: #fff; padding: 3px 12px; border-radius: var(--radius-pill); font-size: .78rem; }
-        .q-bar-track { height: 6px; background: var(--border-soft); border-radius: var(--radius-pill); overflow: hidden; margin-bottom: 18px; }
-        .q-bar { height: 100%; width: 0; background: linear-gradient(90deg,#667eea,#764ba2); transition: width var(--speed); }
-        .q-text { font-size: 1.25rem; font-weight: 600; color: var(--text-main); line-height: 1.8; margin-bottom: 18px; }
-        .q-options { display: grid; gap: 10px; }
-        .q-option {
-            text-align: right; padding: 14px 18px; border: 2px solid var(--border-soft);
-            background: var(--bg-surface-alt); color: var(--text-main); border-radius: var(--radius-sm);
-            font-size: 1rem; cursor: pointer; transition: all var(--speed);
+        .q-level-tag { 
+            background: var(--color-info); 
+            color: #fff; 
+            padding: 4px 14px; 
+            border-radius: var(--radius-pill); 
+            font-size: 0.8rem; 
+            font-weight: 500;
         }
-        .q-option:hover:not(.disabled) { border-color: var(--color-info); transform: translateX(-3px); }
-        .q-option.disabled { cursor: default; }
-        .q-option.correct { border-color: var(--color-accent); background: rgba(39,174,96,.15); font-weight: bold; }
-        .q-option.wrong { border-color: #e74c3c; background: rgba(231,76,60,.12); }
-        .q-feedback { margin-top: 16px; padding: 0; font-size: .95rem; line-height: 1.8; }
-        .q-feedback.ok { color: var(--color-accent); }
-        .q-feedback.bad { color: #e74c3c; }
-        .q-actions { margin-top: 18px; text-align: center; }
+        
+        /* شريط التقدم المطور */
+        .q-bar-track { 
+            height: 8px; 
+            background: var(--border-soft); 
+            border-radius: var(--radius-pill); 
+            overflow: hidden; 
+            margin-bottom: 24px; 
+        }
+        .q-bar { 
+            height: 100%; 
+            width: 0; 
+            background: linear-gradient(90deg, #2c3e50, #16a085); 
+            transition: width var(--speed) ease-in-out; 
+        }
+        
+        /* نص السؤال */
+        .q-text { 
+            font-size: 1.35rem; 
+            font-weight: 700; 
+            color: var(--text-main); 
+            line-height: 1.8; 
+            margin-bottom: 24px; 
+            text-align: center;
+        }
+        
+        /* خيارات الإجابة */
+        .q-options { display: grid; gap: 12px; }
+        .q-option {
+            text-align: right; 
+            padding: 16px 20px; 
+            border: 2px solid var(--border-soft);
+            background: var(--bg-surface-alt); 
+            color: var(--text-main); 
+            border-radius: var(--radius-md);
+            font-size: 1.05rem; 
+            cursor: pointer; 
+            transition: all var(--speed) ease;
+        }
+        .q-option:hover:not(.disabled) { 
+            border-color: var(--color-info); 
+            background: var(--bg-surface);
+            transform: translateX(-4px); 
+        }
+        .q-option:focus {
+            outline: none;
+            border-color: var(--color-info);
+        }
+        .q-option.disabled { cursor: not-allowed; opacity: 0.7; }
+        
+        /* حالات الإجابة الصحيحة والخاطئة */
+        .q-option.correct { 
+            border-color: var(--color-accent) !important; 
+            background: rgba(39, 174, 96, 0.12) !important; 
+            color: #27ae60;
+            font-weight: bold; 
+        }
+        .q-option.wrong { 
+            border-color: #e74c3c !important; 
+            background: rgba(231, 76, 60, 0.1) !important; 
+            color: #c0392b;
+        }
+        
+        .q-feedback { 
+            margin-top: 20px; 
+            padding: 12px; 
+            font-size: 1rem; 
+            line-height: 1.6; 
+            border-radius: var(--radius-sm);
+            text-align: center;
+        }
+        .q-feedback.ok { color: var(--color-accent); background: rgba(39, 174, 96, 0.05); }
+        .q-feedback.bad { color: #e74c3c; background: rgba(231, 76, 60, 0.05); }
+        .q-actions { margin-top: 24px; text-align: center; }
 
-        /* شاشة النتيجة */
-        .result-card { background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); padding: 34px 24px; text-align: center; }
-        .result-icon { font-size: 3.4rem; color: var(--color-gold); margin-bottom: 12px; }
-        .result-score { font-size: 3rem; font-weight: bold; color: var(--color-info); margin: 8px 0; }
-        .result-score small { font-size: 1rem; color: var(--text-muted); font-weight: normal; }
-        .result-msg { font-size: 1.2rem; color: var(--text-main); margin-bottom: 8px; }
-        .result-detail { color: var(--text-muted); margin-bottom: 10px; }
-        .result-best { color: var(--text-main); margin-bottom: 20px; font-size: .95rem; }
+        /* شاشة النتيجة النهائية */
+        .result-card { 
+            background: var(--bg-surface); 
+            border-radius: var(--radius-md); 
+            box-shadow: var(--shadow-lg); 
+            padding: 40px 24px; 
+            text-align: center; 
+            border-top: 4px solid var(--color-info);
+        }
+        .result-icon { font-size: 4rem; color: var(--color-gold); margin-bottom: 16px; }
+        .result-score { font-size: 3.5rem; font-weight: 800; color: var(--color-info); margin: 12px 0; }
+        .result-score small { font-size: 1.1rem; color: var(--text-muted); font-weight: normal; }
+        .result-msg { font-size: 1.4rem; font-weight: 600; color: var(--text-main); margin-bottom: 12px; }
+        .result-detail { color: var(--text-muted); margin-bottom: 14px; font-size: 1rem; }
+        .result-best { color: var(--text-main); margin-bottom: 24px; font-size: 1rem; }
         .result-best i { color: var(--color-gold); }
 
-        /* ثيم مميّز + مؤثرات الفوز/الخسارة */
-        .quiz-card, .result-card { border-top: 4px solid var(--color-info); }
-        .level-card.selected { background: linear-gradient(135deg, rgba(52,152,219,.10), rgba(118,75,162,.10)); }
+        /* تأثيرات الفوز والخسارة المتقدمة */
         .result-card.win {
             border-top-color: var(--color-gold);
-            background: linear-gradient(180deg, rgba(241,196,15,.10), var(--bg-surface) 60%);
-            animation: result-pop .5s ease;
+            background: linear-gradient(180deg, rgba(241, 196, 15, 0.08), var(--bg-surface) 50%);
+            animation: result-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         }
-        .result-card.win .result-icon { animation: bounce-icon 1s ease infinite; color: var(--color-gold); }
-        .result-card.lose { border-top-color: #e74c3c; animation: shake .5s ease; }
-        .result-card.lose .result-icon { color: #e74c3c; }
-        @keyframes result-pop { 0%{transform:scale(.9);opacity:.4} 60%{transform:scale(1.03)} 100%{transform:scale(1)} }
-        @keyframes bounce-icon { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
-        @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(9px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(4px)} }
+        .result-card.win .result-icon { animation: bounce-icon 1.2s ease infinite; }
+        .result-card.lose { border-top-color: #e74c3c; animation: shake 0.5s ease; }
+        
+        /* الأنيميشن */
+        @keyframes result-pop { 
+            0% { transform: scale(0.92); opacity: 0; } 
+            100% { transform: scale(1); opacity: 1; } 
+        }
+        @keyframes bounce-icon { 
+            0%, 100% { transform: translateY(0); } 
+            50% { transform: translateY(-10px); } 
+        }
+        @keyframes shake { 
+            0%, 100% { transform: translateX(0); } 
+            20%, 60% { transform: translateX(-8px); } 
+            40%, 80% { transform: translateX(8px); } 
+        }
 
         /* قصاصات الاحتفال */
         .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 2000; overflow: hidden; }
-        .confetti i { position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px; opacity: .92; animation: confetti-fall 2.8s linear forwards; }
+        .confetti i { position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px; opacity: 0.92; animation: confetti-fall 2.8s linear forwards; }
         @keyframes confetti-fall {
             0%   { transform: translateY(-20px) rotate(0); opacity: 1; }
-            100% { transform: translateY(106vh) rotate(720deg); opacity: .2; }
+            100% { transform: translateY(106vh) rotate(720deg); opacity: 0.2; }
         }
     </style>
 </head>
@@ -123,7 +284,7 @@
                 </div>
 
                 <div class="start-row">
-                    <label for="amountSelect" style="color:var(--text-main);">عدد الأسئلة:</label>
+                    <label for="amountSelect" style="color:var(--text-main); font-weight: 600;">عدد الأسئلة:</label>
                     <select class="select-input" id="amountSelect"></select>
                     <button class="btn btn-primary" id="startBtn"><i class="fa-solid fa-play"></i> ابدأ المسابقة</button>
                 </div>
