@@ -33,7 +33,19 @@
         }
         .chart-card h3 i { color: var(--color-info); }
         .chart-wrap { position: relative; height: 300px; }
-        .charts-toolbar { display: flex; align-items: center; gap: 12px; padding: 4px 25px 0; flex-wrap: wrap; }
+        .charts-toolbar {
+            display: flex; align-items: center; gap: 12px; margin: 8px 25px 0;
+            padding: 12px 16px; flex-wrap: wrap;
+            background: var(--bg-surface); border: 1px solid var(--border-soft);
+            border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+        }
+        .toolbar-label { font-weight: 700; color: var(--text-main); }
+        .toolbar-label i { color: var(--color-info); }
+        .dir-btn {
+            background: linear-gradient(135deg, var(--color-info) 0%, var(--color-info-dark) 100%);
+            font-size: 15px; padding: 10px 22px; box-shadow: var(--shadow-sm);
+        }
+        .dir-btn:hover { box-shadow: var(--shadow-md); }
         .toolbar-hint { color: var(--text-muted); font-size: .82rem; }
     </style>
 </head>
@@ -55,10 +67,11 @@
         <section class="statistics" id="summaryCards"></section>
 
         <div class="charts-toolbar">
-            <button class="btn btn-secondary" id="dirToggle">
-                <i class="fa-solid fa-arrow-down-wide-short"></i> <span id="dirLabel">الأكثر أولًا</span>
+            <span class="toolbar-label"><i class="fa-solid fa-sort"></i> ترتيب جميع الرسوم:</span>
+            <button class="btn dir-btn" id="dirToggle">
+                <i class="fa-solid fa-arrow-down-wide-short"></i> <span id="dirLabel">من الأكثر إلى الأقل</span>
             </button>
-            <span class="toolbar-hint">اضغط لعرض الأقل/الأكثر</span>
+            <span class="toolbar-hint"><i class="fa-solid fa-circle-info"></i> اضغط الزر للتبديل بين عرض الأعلى والأدنى</span>
         </div>
 
         <section class="charts-grid" id="chartsGrid"></section>

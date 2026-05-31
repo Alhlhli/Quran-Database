@@ -828,8 +828,18 @@ function bindTutorial() {
 /* ---------------------------------------------------------------------
    16) ربط الأحداث والتشغيل
    --------------------------------------------------------------------- */
+function updateSearchClear() {
+    const btn = document.getElementById('searchClear');
+    if (btn) btn.classList.toggle('show', !!document.getElementById('searchBox').value);
+}
+
 function bindGlobalEvents() {
-    document.getElementById('searchBox').addEventListener('input', applyAll);
+    const searchBox = document.getElementById('searchBox');
+    searchBox.addEventListener('input', () => { updateSearchClear(); applyAll(); });
+    const searchClear = document.getElementById('searchClear');
+    if (searchClear) searchClear.addEventListener('click', () => {
+        searchBox.value = ''; updateSearchClear(); applyAll(); searchBox.focus();
+    });
     document.getElementById('btnTheme').addEventListener('click', () => setTheme(state.settings.theme === 'dark' ? 'light' : 'dark'));
     document.getElementById('btnExportExcel').addEventListener('click', exportToExcel);
     document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
@@ -850,8 +860,9 @@ async function init() {
     applySettingsToDom();
     bindGlobalEvents();
 
-    // استرجاع آخر بحث
-    document.getElementById('searchBox').value = state.settings.lastSearch || '';
+    // مسح كلمة البحث عند تحديث الصفحة (لا تُستعاد)
+    document.getElementById('searchBox').value = '';
+    updateSearchClear();
 
     try {
         const data = await fetchData();

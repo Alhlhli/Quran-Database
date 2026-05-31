@@ -276,7 +276,7 @@ function renderQuestion() {
     $('qFeedback').textContent = '';
     $('nextBtn').style.display = 'none';
 
-    const box = PlayOptions = $('qOptions');
+    const box = $('qOptions');
     box.innerHTML = '';
     q.options.forEach(opt => {
         const b = document.createElement('button');
@@ -300,7 +300,7 @@ function answer(btn, opt, q) {
     if (opt === q.answer) {
         Q.score += pts; Q.correct++;
         fb.className = 'q-feedback ok';
-        fb.innerHTML = `<i class="fa-solid fa-circle-check"></i> إجابة صحيحة! +${pts} نقطة — ${fb.innerHTML = q.explanation}`;
+        fb.innerHTML = `<i class="fa-solid fa-circle-check"></i> إجابة صحيحة! +${pts} نقطة — ${q.explanation}`;
     } else {
         btn.classList.add('wrong');
         fb.className = 'q-feedback bad';

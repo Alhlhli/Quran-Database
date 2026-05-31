@@ -197,7 +197,7 @@ async function init() {
             const icon = btn.querySelector('i');
             const lbl = document.getElementById('dirLabel');
             if (icon) icon.className = chartDir === 'desc' ? 'fa-solid fa-arrow-down-wide-short' : 'fa-solid fa-arrow-up-short-wide';
-            if (lbl) lbl.textContent = chartDir === 'desc' ? 'الأكثر أولًا' : 'الأقل أولًا';
+            if (lbl) lbl.textContent = chartDir === 'desc' ? 'من الأكثر إلى الأقل' : 'من الأقل إلى الأكثر';
             renderAllCharts(SURAHS);
         });
     } catch (err) {
