@@ -73,7 +73,6 @@ const WORD_ANALYSIS_OPTIONS = [
     { field: 'shortestWord', label: 'أقصر كلمة (عثماني + ألف خنجرية)' },
     { field: 'startPhrase1', label: 'أكثر جملة بدأت بها الآيات' },
     { field: 'endPhrase1',   label: 'أكثر جملة انتهت بها الآيات' },
-    { field: 'startPhrase2', label: 'ثاني أكثر جملة بداية' },
 ];
 
 /* عناوين الأعمدة المساعدة: تحليل الكلمات يعكس الخيار المختار */
