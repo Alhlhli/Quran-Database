@@ -155,6 +155,30 @@ async function init() {
         // 12-13) توزيع قيم مفردة
         bar('أكثر الحروف المقطعة (فواتح السور)', 'fa-puzzle-piece', distribution(surahs, 'disconnectedLetters', 12), 'عدد السور');
         bar('أكثر حروف نهايات الآيات شيوعًا', 'fa-flag-checkered', distribution(surahs, 'mostCommonEndLetter', 10), 'عدد السور');
+
+        // ===== إحصاءات مصحف ١٤٤١ (البيانات الإضافية) =====
+        const sumField = key => surahs.reduce((a, s) => a + (typeof s[key] === 'number' ? s[key] : 0), 0);
+        const hasExtra = surahs.some(s => typeof s.pageCount === 'number');
+
+        if (hasExtra) {
+            // 14-18) أعلى 10 سور وفق بيانات المصحف
+            bar('أكثر 10 سور (بعدد الصفحات)', 'fa-file-lines', topNumeric(surahs, 'pageCount', 10), 'صفحة');
+            bar('أكثر 10 سور (بعدد الأسطر)', 'fa-align-justify', topNumeric(surahs, 'lineCount', 10), 'سطر');
+            bar('أكثر 10 سور (بعلامات الوقف)', 'fa-circle-stop', topNumeric(surahs, 'stopMarks', 10), 'علامة');
+            bar('أكثر 10 سور (بعدد المدود)', 'fa-wave-square', topNumeric(surahs, 'madd', 10), 'مدّ');
+            bar('أكثر 10 سور (بعدد النقاط)', 'fa-braille', topNumeric(surahs, 'dotCount', 10), 'نقطة');
+
+            // 19) توزيع علامات التشكيل في القرآن كله (المجموع)
+            const diacritics = [
+                ['فتحة', 'fatha'], ['ضمة', 'damma'], ['كسرة', 'kasra'], ['سكون', 'sukoon'],
+                ['شدّة', 'shadda'], ['تنوين فتح', 'tanwinFath'], ['تنوين ضم', 'tanwinDamm'],
+                ['تنوين كسر', 'tanwinKasr'], ['مدّ', 'madd'], ['ألف خنجرية', 'daggerAlif'],
+            ].map(([label, key]) => [label, sumField(key)]).sort((a, b) => b[1] - a[1]);
+            bar('توزيع علامات التشكيل في القرآن كله', 'fa-quran', diacritics, 'العدد الكلي');
+
+            // 20) متوسط الحروف بالآية — أعلى 10 سور
+            bar('أعلى 10 سور (متوسط الحروف بالآية)', 'fa-ruler-horizontal', topNumeric(surahs, 'avgLetters', 10), 'حرف/آية');
+        }
     } catch (err) {
         document.getElementById('chartsGrid').innerHTML =
             `<p style="padding:20px;color:var(--text-muted)">⚠️ تعذّر تحميل البيانات. افتح الصفحة عبر خادم محلي.</p>`;
