@@ -317,6 +317,50 @@ function nextQuestion() {
     else showResult();
 }
 
+/* ---------- مؤثرات صوتية (Web Audio) ومرئية ---------- */
+let _audioCtx = null;
+function audioCtx() {
+    if (!_audioCtx) { try { _audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    return _audioCtx;
+}
+function playMelody(notes, type) {
+    const ctx = audioCtx();
+    if (!ctx) return;
+    try {
+        if (ctx.state === 'suspended') ctx.resume();
+        let t = ctx.currentTime + 0.02;
+        notes.forEach(([freq, dur]) => {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = type || 'triangle';
+            o.frequency.value = freq;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.28, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(t); o.stop(t + dur + 0.02);
+            t += dur * 0.92;
+        });
+    } catch (e) {}
+}
+function playWin() { playMelody([[523.25, 0.14], [659.25, 0.14], [783.99, 0.14], [1046.5, 0.4]], 'triangle'); }
+function playLose() { playMelody([[392, 0.2], [329.63, 0.2], [261.63, 0.5]], 'sawtooth'); }
+
+function confettiBurst() {
+    const colors = ['#27ae60', '#3498db', '#f1c40f', '#e74c3c', '#9b59b6', '#1abc9c'];
+    const wrap = document.createElement('div');
+    wrap.className = 'confetti';
+    for (let i = 0; i < 90; i++) {
+        const p = document.createElement('i');
+        p.style.left = Math.floor((i / 90) * 100) + '%';
+        p.style.background = colors[i % colors.length];
+        p.style.animationDelay = (i % 12) * 0.06 + 's';
+        p.style.transform = `rotate(${(i * 37) % 360}deg)`;
+        wrap.appendChild(p);
+    }
+    document.body.appendChild(wrap);
+    setTimeout(() => wrap.remove(), 3200);
+}
+
 function showResult() {
     $('quizScreen').style.display = 'none';
     $('resultScreen').style.display = 'block';
@@ -338,6 +382,16 @@ function showResult() {
     $('resultBest').innerHTML = isRecord
         ? `<i class="fa-solid fa-medal"></i> رقمٌ قياسيٌّ جديد! 🎉`
         : `<i class="fa-solid fa-medal"></i> أفضل نتيجة لك في هذا المستوى: ${prevBest} نقطة`;
+
+    // مؤثر مميز عند الفوز/الخسارة
+    const card = document.querySelector('.result-card');
+    const win = pct >= 50;
+    if (card) {
+        card.classList.remove('win', 'lose');
+        void card.offsetWidth; // إعادة تشغيل الحركة
+        card.classList.add(win ? 'win' : 'lose');
+    }
+    if (win) { playWin(); confettiBurst(); } else { playLose(); }
 }
 
 function backToStart() {

@@ -9,40 +9,51 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        .faq-wrap { padding: 25px; }
+        .faq-wrap { padding: 22px; max-width: 900px; margin: 0 auto; }
         .faq-item {
             background: var(--bg-surface);
             border: 1px solid var(--border-soft);
+            border-inline-start: 5px solid var(--color-info);
             border-radius: var(--radius-md);
-            margin-bottom: 12px;
+            margin-bottom: 14px;
             overflow: hidden;
             box-shadow: var(--shadow-sm);
+            transition: box-shadow var(--speed), transform var(--speed);
         }
+        .faq-item:hover { box-shadow: var(--shadow-md); }
+        .faq-item.open { border-inline-start-color: var(--color-accent); }
         .faq-q {
-            padding: 16px 18px;
+            padding: 17px 20px;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            font-weight: 600;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 1.08rem;
             color: var(--text-main);
             transition: background var(--speed);
         }
         .faq-q:hover { background: var(--bg-surface-alt); }
-        .faq-q .chev { transition: transform var(--speed); color: var(--color-info); }
-        .faq-item.open .chev { transform: rotate(180deg); }
+        .faq-q .chev {
+            transition: transform var(--speed); color: #fff; flex: 0 0 auto;
+            background: var(--color-info); width: 26px; height: 26px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center; font-size: .8rem;
+        }
+        .faq-item.open .chev { transform: rotate(180deg); background: var(--color-accent); }
         .faq-a {
             max-height: 0;
             overflow: hidden;
             transition: max-height var(--speed) ease, padding var(--speed) ease;
-            padding: 0 18px;
-            color: var(--text-muted);
-            line-height: 1.95;
+            padding: 0 20px;
+            color: var(--text-main);
+            font-size: 1.02rem;
+            line-height: 2.05;
         }
-        .faq-item.open .faq-a { max-height: 600px; padding: 0 18px 16px; }
-        .faq-q .q-icon { color: var(--color-info); margin-left: 6px; }
-        .section-title { padding: 6px 25px 0; color: var(--text-main); font-size: 1.15rem; }
+        .faq-item.open .faq-a { max-height: 600px; padding: 4px 20px 18px; border-top: 1px dashed var(--border-soft); }
+        .faq-q .q-icon { color: var(--color-info); margin-left: 8px; font-size: 1.05rem; }
+        .faq-item.open .q-icon { color: var(--color-accent); }
+        .section-title { padding: 6px 25px 0; color: var(--text-main); font-size: 1.25rem; text-align: center; }
     </style>
 </head>
 <body>
