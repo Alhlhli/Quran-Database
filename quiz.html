@@ -3,353 +3,105 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="مسابقة تفاعلية ذكية تُولَّد أسئلتها من قاعدة بيانات سور القرآن الكريم الـ114">
+    <meta name="color-scheme" content="light dark">
+    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system';document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
     <meta name="theme-color" content="#2c3e50">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>المسابقة — قاعدة بيانات القرآن الكريم</title>
-    <link rel="manifest" href="manifest.json">
+
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        /* الحاوية الرئيسية */
-        .quiz-wrap { 
-            padding: 30px 20px; 
-            max-width: 850px; 
-            margin: 0 auto; 
-        }
-
-        /* شاشة البداية واختيار المستوى */
-        .levels { 
-            display: grid; 
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
-            gap: 16px; 
-            margin: 24px 0; 
-        }
-        .level-card {
-            background: var(--bg-surface); 
-            border: 2px solid var(--border-soft);
-            border-radius: var(--radius-md); 
-            padding: 24px 16px; 
-            text-align: center;
-            cursor: pointer; 
-            transition: transform var(--speed) ease, border-color var(--speed) ease, box-shadow var(--speed) ease; 
-            box-shadow: var(--shadow-sm);
-            position: relative;
-            overflow: hidden;
-        }
-        .level-card:hover { 
-            transform: translateY(-4px); 
-            border-color: var(--color-info);
-            box-shadow: var(--shadow-md);
-        }
-        .level-card.selected { 
-            border-color: var(--color-info); 
-            background: linear-gradient(135deg, rgba(44, 62, 80, 0.05), rgba(22, 160, 133, 0.05));
-            box-shadow: 0 0 0 4px rgba(44, 62, 80, 0.15); 
-        }
-        .level-card .lc-icon { 
-            font-size: 2rem; 
-            margin-bottom: 12px; 
-            color: var(--color-info); 
-            transition: transform var(--speed) ease;
-        }
-        .level-card:hover .lc-icon {
-            transform: scale(1.1);
-        }
-        .level-card h3 { 
-            color: var(--text-main); 
-            margin-bottom: 6px; 
-            font-size: 1.15rem;
-        }
-        .level-card p { 
-            color: var(--text-muted); 
-            font-size: 0.85rem; 
-            line-height: 1.4;
-        }
-
-        /* عناصر التحكم والترتيب */
-        .start-row { 
-            display: flex; 
-            gap: 16px; 
-            align-items: center; 
-            justify-content: center; 
-            flex-wrap: wrap; 
-            margin-top: 24px; 
-            background: var(--bg-surface-alt);
-            padding: 16px;
-            border-radius: var(--radius-md);
-        }
-        .best-scores { 
-            display: flex; 
-            gap: 12px; 
-            justify-content: center; 
-            flex-wrap: wrap; 
-            margin-top: 20px; 
-        }
-        .best-chip { 
-            background: var(--bg-surface); 
-            color: var(--text-main); 
-            padding: 8px 16px; 
-            border-radius: var(--radius-pill); 
-            font-size: 0.88rem; 
-            border: 1px solid var(--border-soft);
-            box-shadow: var(--shadow-xs);
-        }
-        .best-chip i { color: var(--color-gold); margin-left: 4px; }
-
-        /* ==========================================================================
-           شاشة السؤال والخيارات المحدثة (Premium Flat Design)
-           ========================================================================== */
-        .quiz-card { 
-            background: var(--bg-surface); 
-            border-radius: 16px; 
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02); 
-            padding: 30px; 
-            border-top: 4px solid var(--color-info);
-            border-bottom: 1px solid var(--border-soft);
-        }
-        .q-head { 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            margin-bottom: 20px; 
-            color: var(--text-muted); 
-            font-size: 0.9rem; 
-            flex-wrap: wrap; 
-            gap: 12px; 
-        }
-        .q-head .q-score { 
-            color: var(--color-info); 
-            font-weight: 600; 
-            background: rgba(44, 62, 80, 0.06);
-            padding: 4px 12px;
-            border-radius: var(--radius-pill);
-        }
-        .q-level-tag { 
-            background: var(--color-info); 
-            color: #fff; 
-            padding: 5px 16px; 
-            border-radius: var(--radius-pill); 
-            font-size: 0.8rem; 
-            font-weight: 600;
-        }
-        .q-bar-track { 
-            height: 6px; 
-            background: var(--border-soft); 
-            border-radius: var(--radius-pill); 
-            overflow: hidden; 
-            margin-bottom: 28px; 
-        }
-        .q-bar { 
-            height: 100%; 
-            width: 0; 
-            background: linear-gradient(90deg, #2c3e50, #16a085); 
-            transition: width var(--speed) ease-in-out; 
-        }
-        .q-text { 
-            font-size: 1.4rem; 
-            font-weight: 700; 
-            color: var(--text-main); 
-            line-height: 1.8; 
-            margin-bottom: 26px; 
-            text-align: center;
-        }
-        .q-options { 
-            display: grid; 
-            gap: 12px; 
-        }
-        
-        /* الخيارات المسطحة الأنيقة بديلة للمظهر الفضي المعدني القديم */
-        .q-option {
-            display: flex;
-            align-items: center;
-            text-align: right; 
-            padding: 16px 22px; 
-            border: 1px solid var(--border-soft); 
-            background: var(--bg-surface-alt); 
-            color: var(--text-main); 
-            border-radius: 12px; 
-            font-size: 1.05rem; 
-            font-weight: 500;
-            cursor: pointer; 
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.01);
-        }
-        .q-option::before {
-            content: '';
-            display: inline-block;
-            width: 10px;
-            height: 10px;
-            border: 2px solid var(--border-soft);
-            border-radius: 50%;
-            margin-left: 14px;
-            flex-shrink: 0;
-            transition: all 0.2s ease;
-        }
-        .q-option:hover:not(.disabled) { 
-            border-color: var(--color-info); 
-            background: var(--bg-surface);
-            transform: translateY(-2px); 
-            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.05);
-            color: var(--color-info);
-        }
-        .q-option:hover:not(.disabled)::before {
-            border-color: var(--color-info);
-            background: var(--color-info);
-        }
-        .q-option.disabled { 
-            cursor: not-allowed; 
-            opacity: 0.6; 
-        }
-        .q-option.correct { 
-            border-color: #27ae60 !important; 
-            background: rgba(39, 174, 96, 0.08) !important; 
-            color: #218c4e !important;
-            font-weight: 600; 
-            box-shadow: 0 4px 10px rgba(39, 174, 96, 0.1);
-        }
-        .q-option.correct::before {
-            border-color: #27ae60 !important;
-            background: #27ae60 !important;
-        }
-        .q-option.wrong { 
-            border-color: #e74c3c !important; 
-            background: rgba(231, 76, 60, 0.06) !important; 
-            color: #c0392b !important;
-            box-shadow: 0 4px 10px rgba(231, 76, 60, 0.05);
-        }
-        .q-option.wrong::before {
-            border-color: #e74c3c !important;
-            background: #e74c3c !important;
-        }
-        
-        .q-feedback { 
-            margin-top: 20px; 
-            padding: 10px; 
-            font-size: 1rem; 
-            line-height: 1.6; 
-            text-align: center;
-            font-weight: 500;
-            border-radius: 8px;
-        }
-        .q-feedback.ok { color: #27ae60; background: rgba(39, 174, 96, 0.04); }
-        .q-feedback.bad { color: #e74c3c; background: rgba(231, 76, 60, 0.04); }
-        .q-actions { margin-top: 20px; text-align: center; }
-
-        /* شاشة النتيجة النهائية */
-        .result-card { 
-            background: var(--bg-surface); 
-            border-radius: var(--radius-md); 
-            box-shadow: var(--shadow-lg); 
-            padding: 40px 24px; 
-            text-align: center; 
-            border-top: 4px solid var(--color-info);
-        }
-        .result-icon { font-size: 4rem; color: var(--color-gold); margin-bottom: 16px; }
-        .result-score { font-size: 3.5rem; font-weight: 800; color: var(--color-info); margin: 12px 0; }
-        .result-score small { font-size: 1.1rem; color: var(--text-muted); font-weight: normal; }
-        .result-msg { font-size: 1.4rem; font-weight: 600; color: var(--text-main); margin-bottom: 12px; }
-        .result-detail { color: var(--text-muted); margin-bottom: 14px; font-size: 1rem; }
-        .result-best { color: var(--text-main); margin-bottom: 24px; font-size: 1rem; }
-        .result-best i { color: var(--color-gold); }
-
-        /* تأثيرات الفوز والخسارة */
-        .result-card.win {
-            border-top-color: var(--color-gold);
-            background: linear-gradient(180deg, rgba(241, 196, 15, 0.08), var(--bg-surface) 50%);
-            animation: result-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-        }
-        .result-card.win .result-icon { animation: bounce-icon 1.2s ease infinite; }
-        .result-card.lose { border-top-color: #e74c3c; animation: shake 0.5s ease; }
-        
-        @keyframes result-pop { 0% { transform: scale(0.92); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-        @keyframes bounce-icon { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-        @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-
-        /* قصاصات الاحتفال */
-        .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 2000; overflow: hidden; }
-        .confetti i { position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px; opacity: 0.92; animation: confetti-fall 2.8s linear forwards; }
-        @keyframes confetti-fall {
-            0%   { transform: translateY(-20px) rotate(0); opacity: 1; }
-            100% { transform: translateY(106vh) rotate(720deg); opacity: 0.2; }
-        }
-    </style>
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <script src="data-bundle.js" defer></script>
+    <script src="core.js" defer></script>
+    <script src="quiz.js" defer></script>
 </head>
-<body>
+<body data-page="quiz">
+    <a href="#main-content" class="skip-link visually-hidden">تجاوز إلى المحتوى الرئيسي</a>
+
     <div class="container">
         <header class="header">
             <div class="header-content">
-                <h1><i class="fa-solid fa-trophy"></i> مسابقة القرآن الكريم</h1>
-                <p class="subtitle">اختبر معلوماتك — أسئلة ذكية من قاعدة البيانات نفسها</p>
-                <nav class="header-links">
-                    <a href="index.html"><i class="fa-solid fa-table"></i> الجدول</a>
-                    <a href="stats.html"><i class="fa-solid fa-chart-pie"></i> الإحصائيات</a>
-                    <a href="faq.html"><i class="fa-solid fa-circle-question"></i> أسئلة ومعلومات</a>
-                </nav>
+                <div class="header-top">
+                    <button type="button" class="nav-burger" id="navBurger" aria-label="قائمة الصفحات" aria-expanded="false" aria-controls="mainNav"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                    <div class="header-title">
+                        <h1><i class="fa-solid fa-trophy" aria-hidden="true"></i> مسابقة القرآن الكريم</h1>
+                        <p class="subtitle">رواية حفص عن عاصم · أسئلة ذكية من بيانات السور</p>
+                    </div>
+                    <div class="header-tools">
+                        <button type="button" class="btn btn-toggle" id="btnThemePage" aria-label="تبديل السمة الفاتحة والغامقة"><i class="fa-solid fa-moon" aria-hidden="true"></i> <span class="btn-text">غامق</span></button>
+                    </div>
+                </div>
+                <nav class="header-links" id="mainNav" aria-label="التنقل الرئيسي"></nav>
             </div>
         </header>
 
-        <div class="quiz-wrap">
-
+        <main id="main-content" class="quiz-wrap" tabindex="-1">
             <!-- شاشة البداية -->
-            <section id="startScreen">
-                <h2 style="text-align:center;color:var(--text-main);margin-bottom:6px;">اختر مستواك وعدد الأسئلة</h2>
-                <p style="text-align:center;color:var(--text-muted);">كل الأسئلة منوّعة وتُولَّد من بيانات السور الـ114</p>
+            <section id="startScreen" aria-labelledby="quizIntroTitle">
+                <h2 class="quiz-intro-title" id="quizIntroTitle">اختر مستواك وعدد الأسئلة</h2>
+                <p class="quiz-intro-sub">كل الأسئلة منوّعة وتُولَّد من بيانات السور الـ114</p>
 
-                <div class="levels">
-                    <div class="level-card selected" data-level="مبتدئ">
-                        <div class="lc-icon"><i class="fa-solid fa-seedling"></i></div>
+                <div class="levels" role="radiogroup" aria-label="مستوى المسابقة">
+                    <button type="button" class="level-card selected" data-level="مبتدئ" role="radio" aria-checked="true">
+                        <div class="lc-icon"><i class="fa-solid fa-seedling" aria-hidden="true"></i></div>
                         <h3>مبتدئ</h3><p>أسئلة أساسية (10 نقاط/سؤال)</p>
-                    </div>
-                    <div class="level-card" data-level="متوسط">
-                        <div class="lc-icon"><i class="fa-solid fa-fire"></i></div>
+                    </button>
+                    <button type="button" class="level-card" data-level="متوسط" role="radio" aria-checked="false">
+                        <div class="lc-icon"><i class="fa-solid fa-fire" aria-hidden="true"></i></div>
                         <h3>متوسط</h3><p>أسئلة أعمق (15 نقطة/سؤال)</p>
-                    </div>
-                    <div class="level-card" data-level="متقدم">
-                        <div class="lc-icon"><i class="fa-solid fa-brain"></i></div>
+                    </button>
+                    <button type="button" class="level-card" data-level="متقدم" role="radio" aria-checked="false">
+                        <div class="lc-icon"><i class="fa-solid fa-brain" aria-hidden="true"></i></div>
                         <h3>متقدم</h3><p>تحدٍّ للخبراء (20 نقطة/سؤال)</p>
-                    </div>
+                    </button>
                 </div>
 
                 <div class="start-row">
-                    <label for="amountSelect" style="color:var(--text-main); font-weight: 600;">عدد الأسئلة:</label>
+                    <label for="amountSelect">عدد الأسئلة:</label>
                     <select class="select-input" id="amountSelect"></select>
-                    <button class="btn btn-primary" id="startBtn"><i class="fa-solid fa-play"></i> ابدأ المسابقة</button>
+                    <button type="button" class="btn btn-primary" id="startBtn"><i class="fa-solid fa-play" aria-hidden="true"></i> ابدأ المسابقة</button>
+                    <button type="button" class="btn-mini" id="muteBtn" style="flex:0 0 auto;" aria-pressed="false"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> <span>الصوت مفعّل</span></button>
                 </div>
 
                 <div class="best-scores" id="bestScores"></div>
             </section>
 
             <!-- شاشة السؤال -->
-            <section id="quizScreen" style="display:none;">
+            <section id="quizScreen" hidden aria-live="polite">
                 <div class="quiz-card">
                     <div class="q-head">
                         <span id="qProgress"></span>
                         <span class="q-level-tag" id="qLevelTag"></span>
                         <span class="q-score" id="qScore"></span>
                     </div>
-                    <div class="q-bar-track"><div class="q-bar" id="qBar"></div></div>
-                    <div class="q-text" id="qText"></div>
+                    <div class="q-bar-track" aria-hidden="true"><div class="q-bar" id="qBar"></div></div>
+                    <h2 class="q-text" id="qText"></h2>
                     <div class="q-options" id="qOptions"></div>
-                    <div class="q-feedback" id="qFeedback"></div>
+                    <div class="q-feedback" id="qFeedback" role="status"></div>
                     <div class="q-actions">
-                        <button class="btn btn-primary" id="nextBtn" style="display:none;"><i class="fa-solid fa-arrow-left"></i> التالي</button>
+                        <button type="button" class="btn btn-primary" id="nextBtn" hidden><span id="nextBtnLabel">السؤال التالي</span> <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
                     </div>
                 </div>
             </section>
 
             <!-- شاشة النتيجة -->
-            <section id="resultScreen" style="display:none;">
-                <div class="result-card">
-                    <div class="result-icon" id="resultIcon"></div>
-                    <div class="result-msg" id="resultMsg"></div>
+            <section id="resultScreen" hidden>
+                <div class="result-card" id="resultCard">
+                    <div class="result-icon" id="resultIcon" aria-hidden="true"></div>
+                    <h2 class="result-msg" id="resultMsg"></h2>
                     <div class="result-score" id="resultScore"></div>
                     <div class="result-detail" id="resultDetail"></div>
                     <div class="result-best" id="resultBest"></div>
-                    <button class="btn btn-primary" id="retryBtn"><i class="fa-solid fa-rotate-right"></i> مسابقة جديدة</button>
+                    <div class="result-actions">
+                        <button type="button" class="btn btn-primary" id="retryBtn"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> مسابقة جديدة</button>
+                        <button type="button" class="btn-mini" id="toggleReviewBtn" style="flex:0 0 auto;"><i class="fa-solid fa-list-check" aria-hidden="true"></i> مراجعة الإجابات</button>
+                    </div>
+                    <div class="quiz-review" id="quizReview" hidden></div>
                 </div>
             </section>
-
-        </div>
+        </main>
     </div>
 </body>
-<script src="quiz.js" defer></script>    
 </html>

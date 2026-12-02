@@ -1,928 +1,1052 @@
 /* =====================================================================
-   قاعدة بيانات القرآن الكريم — منطق التطبيق (app.js)
-   مقسّم إلى دوال صغيرة واضحة المسؤولية:
-   - تحميل البيانات (fetch من ملف JSON خارجي)
-   - بناء الصفوف (createRow / createCell / createBadge)
-   - الأداء (DocumentFragment عند البناء)
-   - البحث والتصفية والفرز (searchData / filterData / sortData)
-   - الإحصائيات (updateStats)
-   - التفضيلات (LocalStorage) ولوحة الإعدادات الشاملة
+   قاعدة بيانات القرآن الكريم — منطق الصفحة الرئيسية (app.js)
+   - البحث العربي الذكي (تجاهل التشكيل وتوحيد الألف والهمزة)
+   - الفرز والتصفية المتعددة والجدول القابل لإعادة الترتيب
+   - النوافذ الأصلية (<dialog>) والتصدير إلى Excel
    ===================================================================== */
-
-'use strict';
-
-/* ---------------------------------------------------------------------
-   1) تعريف الأعمدة — مصدر واحد للحقيقة يقود الجدول والفرز والتصفية والتصدير
-   --------------------------------------------------------------------- */
-const COLUMNS = [
-    // ① التعريف
-    { key: 'name',                label: 'اسم السورة',            icon: 'fa-book-quran',     type: 'text', defaultVisible: true },
-    { key: 'number',              label: 'رقمها',                 icon: 'fa-hashtag',        type: 'num',  defaultVisible: true },
-    { key: 'type',                label: 'التصنيف',               icon: 'fa-kaaba',          type: 'text', defaultVisible: true },
-    { key: 'revelationOrder',     label: 'ترتيب النزول',          icon: 'fa-arrow-down-1-9', type: 'num',  defaultVisible: true },
-    // ② الإحصاء العددي
-    { key: 'verses',              label: 'الآيات',                icon: 'fa-list-ol',        type: 'num',  defaultVisible: true },
-    { key: 'words',               label: 'الكلمات',               icon: 'fa-font',           type: 'num',  defaultVisible: true },
-    { key: 'letters',             label: 'الحروف',                icon: 'fa-spell-check',    type: 'num',  defaultVisible: true },
-    { key: 'sajdahs',             label: 'السجدات',               icon: 'fa-person-praying', type: 'num',  defaultVisible: true },
-    { key: 'allah',               label: 'ذكر «الله»',            icon: 'fa-mosque',         type: 'num',  defaultVisible: true },
-    // ③ المذكورات
-    { key: 'prophets',            label: 'الأنبياء المذكورون',    icon: 'fa-users',          type: 'text', defaultVisible: true },
-    { key: 'allahNames',          label: 'أسماء الله المذكورة',   icon: 'fa-star-and-crescent', type: 'text', defaultVisible: false },
-    { key: 'numbers',             label: 'الأرقام المذكورة',      icon: 'fa-calculator',     type: 'text', defaultVisible: false },
-    { key: 'colors',              label: 'الألوان المذكورة',      icon: 'fa-palette',        type: 'text', defaultVisible: false },
-    { key: 'animals',             label: 'الحيوانات المذكورة',    icon: 'fa-dove',           type: 'text', defaultVisible: false },
-    // ④ تحليل الحروف
-    { key: 'disconnectedLetters', label: 'حروف مقطعة',            icon: 'fa-puzzle-piece',   type: 'text', defaultVisible: false },
-    { key: 'mostFrequentLetter',  label: 'أكثر حرف',              icon: 'fa-a',              type: 'text', defaultVisible: false },
-    { key: 'uniqueLetters',       label: 'الحروف الفريدة',        icon: 'fa-fingerprint',    type: 'num',  defaultVisible: false },
-    { key: 'missingLetters',      label: 'الحروف غير المذكورة',   icon: 'fa-ban',            type: 'text', defaultVisible: false },
-    { key: 'mostCommonEndLetter', label: 'أكثر نهاية (حرف)',      icon: 'fa-flag-checkered', type: 'text', defaultVisible: false },
-    { key: 'uniqueEndLetters',    label: 'نهايات الحروف الفريدة', icon: 'fa-fingerprint',    type: 'text', defaultVisible: false },
-    // ⑤ تحليل الكلمات والجُمل
-    { key: 'mostCommonLastWord',  label: 'أكثر كلمة نهاية',       icon: 'fa-flag',           type: 'text', defaultVisible: false },
-    { key: 'longestWord',         label: 'أطول كلمة',             icon: 'fa-maximize',       type: 'text', defaultVisible: false },
-    { key: 'shortestWord',        label: 'أقصر كلمة',             icon: 'fa-minimize',       type: 'text', defaultVisible: false },
-    { key: 'startPhrase1',        label: 'أكثر جملة بدأت بها الآيات',  icon: 'fa-quote-right', type: 'text', defaultVisible: false },
-    { key: 'endPhrase1',          label: 'أكثر جملة انتهت بها الآيات', icon: 'fa-quote-left',  type: 'text', defaultVisible: false },
-    // ⑥ الآيات
-    { key: 'longestVerse',        label: 'أطول آية',              icon: 'fa-maximize',       type: 'text', defaultVisible: false, verse: true },
-    { key: 'shortestVerse',       label: 'أقصر آية',              icon: 'fa-minimize',       type: 'text', defaultVisible: false, verse: true },
-    { key: 'avgWords',            label: 'متوسط الآية (كلمات)',   icon: 'fa-percent',        type: 'num',  defaultVisible: false },
-    { key: 'avgLetters',          label: 'متوسط الآية (حروف)',    icon: 'fa-percent',        type: 'num',  defaultVisible: false },
-
-    // ===== بيانات إضافية — تظهر من قسم "بيانات إضافية" بالإعدادات =====
-    { key: 'firstWord',           label: 'أول كلمة',              icon: 'fa-quote-right',  type: 'text', defaultVisible: false, extra: true },
-    { key: 'lastWord',            label: 'آخر كلمة',              icon: 'fa-quote-left',   type: 'text', defaultVisible: false, extra: true },
-    { key: 'mostFrequentWord',    label: 'أكثر كلمة',             icon: 'fa-chart-simple', type: 'text', defaultVisible: false, extra: true },
-    // إحصاءات مصحف ١٤٤١
-    { key: 'juzCount',   label: 'عدد الأجزاء',    icon: 'fa-layer-group',  type: 'num', defaultVisible: false, extra: true },
-    { key: 'hizbCount',  label: 'عدد الأحزاب',    icon: 'fa-layer-group',  type: 'num', defaultVisible: false, extra: true },
-    { key: 'pageCount',  label: 'عدد الصفحات',    icon: 'fa-file-lines',   type: 'num', defaultVisible: false, extra: true },
-    { key: 'lineCount',  label: 'عدد الأسطر',     icon: 'fa-align-justify',type: 'num', defaultVisible: false, extra: true },
-    { key: 'dotCount',   label: 'عدد النقاط',     icon: 'fa-braille',      type: 'num', defaultVisible: false, extra: true },
-    { key: 'stopMarks',  label: 'علامات الوقف',   icon: 'fa-circle-stop',  type: 'num', defaultVisible: false, extra: true },
-    { key: 'fatha',      label: 'الفتحات',        icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
-    { key: 'damma',      label: 'الضمات',         icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
-    { key: 'kasra',      label: 'الكسرات',        icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
-    { key: 'sukoon',     label: 'السكون',         icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
-    { key: 'shadda',     label: 'الشدّات',        icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
-    { key: 'tanwinFath', label: 'تنوين الفتح',    icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
-    { key: 'tanwinDamm', label: 'تنوين الضم',     icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
-    { key: 'tanwinKasr', label: 'تنوين الكسر',    icon: 'fa-quran',        type: 'num', defaultVisible: false, extra: true },
-    { key: 'madd',       label: 'المدود',         icon: 'fa-wave-square',  type: 'num', defaultVisible: false, extra: true },
-    { key: 'daggerAlif', label: 'الألف الخنجرية', icon: 'fa-pen-nib',      type: 'num', defaultVisible: false, extra: true },
-];
-
-const COLUMN_BY_KEY = Object.fromEntries(COLUMNS.map(c => [c.key, c]));
-
-function columnLabel(col) { return col.label; }
-
-/* ---------------------------------------------------------------------
-   2) الحالة العامة للتطبيق
-   --------------------------------------------------------------------- */
-const state = {
-    surahs: [],        // كل السور
-    filtered: [],      // بعد البحث/التصفية/الفرز
-    meta: {},
-    sort: { key: null, asc: true },
-    columnFilters: {}, // { key: value }
-    settings: {},
-    favorites: new Set(),
-};
-
-const PLACEHOLDER = 'ـــ';
-
-/* ---------------------------------------------------------------------
-   3) أدوات مساعدة صغيرة
-   --------------------------------------------------------------------- */
-function formatNumber(value) {
-    return typeof value === 'number' ? value.toLocaleString('en-US') : value;
-}
-
-function cellText(surah, col) {
-    let v = surah[col.key];
-    if (v === undefined || v === null || v === '') return PLACEHOLDER;
-    if (col.key === 'disconnectedLetters') return (v === 'لا') ? '0' : v;
-    if (col.type === 'num' && typeof v === 'number') {
-        return (col.key === 'avgWords' || col.key === 'avgLetters') ? v.toFixed(2) : formatNumber(v);
+(function (root, factory) {
+    'use strict';
+    if (typeof module === 'object' && module.exports) {
+        module.exports = factory(require('./core.js'));
+    } else {
+        root.QuranTableApp = factory(root.QuranCore);
     }
-    return v;
-}
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (C) {
+    'use strict';
 
-function toast(message) {
-    let el = document.getElementById('toast');
-    if (!el) {
-        el = document.createElement('div');
-        el.id = 'toast';
-        el.className = 'toast';
-        document.body.appendChild(el);
-    }
-    el.textContent = message;
-    el.classList.add('show');
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('show'), 2200);
-}
+    const { COLUMNS, COLUMN_BY_KEY, PLACEHOLDER, el, iconEl, formatNumber, cellText } = C;
+    const collator = new Intl.Collator('ar', { numeric: true, sensitivity: 'base' });
 
-/* ---------------------------------------------------------------------
-   4) التفضيلات (LocalStorage)
-   --------------------------------------------------------------------- */
-const SETTINGS_KEY = 'quranSettings';
-const FAV_KEY = 'quranFavorites';
-
-function defaultSettings() {
-    return {
-        theme: 'light',
-        motion: true,
-        density: 'normal',
-        fontSize: 14,
-        favoritesOnly: false,
-        rowExpand: false,
-        lastSearch: '',
-        // إظهار جميع الأعمدة الرئيسية افتراضيًا (الإضافية تبقى اختيارية)
-        visibleColumns: COLUMNS.filter(c => !c.extra).map(c => c.key),
-        columnOrder: COLUMNS.filter(c => !c.extra).map(c => c.key), // ترتيب الأعمدة الرئيسية
+    const state = {
+        surahs: [],
+        filtered: [],
+        meta: {},
+        sort: { key: null, asc: true },
+        columnFilters: {},
+        settings: C.defaultSettings(),
+        favorites: new Set(),
     };
-}
 
-function loadSettings() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-        state.settings = Object.assign(defaultSettings(), saved);
-    } catch (e) {
-        state.settings = defaultSettings();
+    /* ---------- فهرسة البحث العربي الذكي ---------- */
+    function indexSurahs(surahs) {
+        return surahs.map(s => {
+            const blob = C.normalizeArabic(
+                Object.values(s).filter(v => v != null && v !== PLACEHOLDER).join(' ')
+            );
+            return Object.assign({}, s, { _searchBlob: blob });
+        });
     }
-}
 
-function saveSettings() {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
-}
-
-function loadFavorites() {
-    try {
-        const arr = JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
-        state.favorites = new Set(arr);
-    } catch (e) {
-        state.favorites = new Set();
+    function searchData(list, term) {
+        const clean = C.normalizeArabic(term || '');
+        if (!clean) return list;
+        const tokens = clean.split(/\s+/).filter(Boolean);
+        return list.filter(s => {
+            const blob = s._searchBlob || C.normalizeArabic(Object.values(s).filter(v => v != null).join(' '));
+            return tokens.every(tok => blob.includes(tok));
+        });
     }
-}
 
-function saveFavorites() {
-    localStorage.setItem(FAV_KEY, JSON.stringify([...state.favorites]));
-}
+    function filterData(list, settings = state.settings, favorites = state.favorites, columnFilters = state.columnFilters) {
+        return list.filter(s => {
+            if (settings.favoritesOnly && !favorites.has(s.id)) return false;
+            for (const key in columnFilters) {
+                const target = String(columnFilters[key]);
+                const col = COLUMN_BY_KEY[key];
+                if (col && col.multiValue) {
+                    const tokens = C.getColumnTokens(s, col);
+                    if (target === PLACEHOLDER) {
+                        if (tokens.length > 0) return false;
+                    } else if (!tokens.includes(target)) {
+                        return false;
+                    }
+                } else {
+                    let v = s[key];
+                    if (v === undefined || v === null || v === '') v = PLACEHOLDER;
+                    if (String(v) !== target) return false;
+                }
+            }
+            return true;
+        });
+    }
 
-function isColumnVisible(key) {
-    return state.settings.visibleColumns.includes(key);
-}
+    function compareValues(a, b, asc = true) {
+        if (typeof a === 'number' && typeof b === 'number') return asc ? a - b : b - a;
+        const na = parseFloat(a), nb = parseFloat(b);
+        const isNa = !Number.isNaN(na) && /^\d/.test(String(a));
+        const isNb = !Number.isNaN(nb) && /^\d/.test(String(b));
+        if (isNa && isNb) return asc ? na - nb : nb - na;
+        const cmp = collator.compare(a == null ? '' : String(a), b == null ? '' : String(b));
+        return asc ? cmp : -cmp;
+    }
 
-/* ترتيب الأعمدة وفق تفضيل المستخدم (الأعمدة الرئيسية مرتّبة، ثم الإضافية) */
-function orderedColumns() {
-    const order = state.settings.columnOrder || [];
-    const main = order.map(k => COLUMN_BY_KEY[k]).filter(c => c && !c.extra);
-    // إضافة أي أعمدة رئيسية جديدة غير موجودة في الترتيب المحفوظ
-    COLUMNS.filter(c => !c.extra && !order.includes(c.key)).forEach(c => main.push(c));
-    const extras = COLUMNS.filter(c => c.extra);
-    return [...main, ...extras];
-}
+    function sortData(list, sort = state.sort) {
+        if (!sort || !sort.key) return list;
+        const { key, asc } = sort;
+        return [...list].sort((x, y) => compareValues(x[key], y[key], asc));
+    }
 
-function visibleColumns() {
-    return orderedColumns().filter(c => isColumnVisible(c.key));
-}
+    function parseDefaultSort(val) {
+        const [key, dir] = String(val || 'number-asc').split('-');
+        if (key === 'number' && dir === 'asc') return { key: null, asc: true };
+        return { key, asc: dir !== 'desc' };
+    }
 
-/* تطبيق التفضيلات على الصفحة (السمة، الحركة، الكثافة، حجم الخط) */
-function applySettingsToDom() {
-    const root = document.documentElement;
-    root.setAttribute('data-theme', state.settings.theme);
-    root.setAttribute('data-motion', state.settings.motion ? 'on' : 'off');
-    root.setAttribute('data-density', state.settings.density);
-    root.setAttribute('data-rows', state.settings.rowExpand ? 'expanded' : 'compact');
-    // حجم الخط يُطبَّق على الجدول كله لأن أحجام الخلايا نسبية (em)
-    root.style.setProperty('--cell-font', state.settings.fontSize + 'px');
-    syncThemeControls();
-}
+    function extractRowValues(surah, cols = COLUMNS) {
+        return [
+            surah.id,
+            ...cols.map(c => {
+                const v = surah[c.key];
+                return (c.type === 'num' && typeof v === 'number') ? v : cellText(surah, c);
+            }),
+        ];
+    }
 
-/* مزامنة زر الثيم والمفتاح في الإعدادات مع الحالة الحالية */
-function syncThemeControls() {
-    const dark = state.settings.theme === 'dark';
-    const icon = document.querySelector('#btnTheme i');
-    const label = document.getElementById('themeLabel');
-    if (icon) icon.className = dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-    if (label) label.textContent = dark ? 'فاتح' : 'غامق';
-    const btn = document.getElementById('btnTheme');
-    if (btn) btn.classList.toggle('active', dark);
-    const cb = document.getElementById('setTheme');
-    if (cb) cb.checked = dark;
-}
+    /* ---------- ترتيب وظهور الأعمدة ---------- */
+    function isColumnVisible(key) {
+        return state.settings.visibleColumns.includes(key);
+    }
 
-/* تبديل الوضع الفاتح/الغامق */
-function setTheme(theme) {
-    state.settings.theme = theme;
-    applySettingsToDom();
-    saveSettings();
-}
+    function orderedColumns() {
+        const order = (state.settings.columnOrder || []).filter(k => k !== 'name');
+        const main = [];
+        if (COLUMN_BY_KEY.name) main.push(COLUMN_BY_KEY.name);
+        order.map(k => COLUMN_BY_KEY[k]).filter(c => c && !c.extra).forEach(c => main.push(c));
+        COLUMNS.filter(c => !c.extra && c.key !== 'name' && !order.includes(c.key)).forEach(c => main.push(c));
+        const extras = COLUMNS.filter(c => c.extra);
+        return [...main, ...extras];
+    }
 
-/* ---------------------------------------------------------------------
-   5) تحميل البيانات من ملف JSON خارجي
-   --------------------------------------------------------------------- */
-async function fetchData() {
-    const res = await fetch('quran-data.json');
-    if (!res.ok) throw new Error('تعذّر تحميل البيانات (' + res.status + ')');
-    return res.json();
-}
+    function visibleColumns() {
+        return orderedColumns().filter(c => isColumnVisible(c.key));
+    }
 
-/* تحويل الصيغة العمودية { columns, data } إلى مصفوفة كائنات.
-   يدعم أيضًا الصيغة القديمة { surahs: [...] } للتوافق. */
-function normalizeData(raw) {
-    if (Array.isArray(raw.surahs)) return raw.surahs;
-    const cols = raw.columns;
-    return raw.data.map(row => {
-        const obj = {};
-        cols.forEach((c, i) => { obj[c] = row[i]; });
-        return obj;
-    });
-}
+    /* ---------- تطبيق الإعدادات على DOM ---------- */
+    function syncThemeControls(effective) {
+        const eff = effective || C.resolveTheme(state.settings.theme);
+        C.syncThemeButton(document.getElementById('btnTheme'), eff);
+        const sel = document.getElementById('setTheme');
+        if (sel) sel.value = state.settings.theme;
+    }
 
-/* شريط تقدم بصري بسيط أثناء التحميل */
-function runProgress(done) {
-    const fill = document.getElementById('progressFill');
-    if (!fill) { done(); return; }
-    let p = 0;
-    const iv = setInterval(() => {
-        p += 12;
-        fill.style.width = Math.min(p, 100) + '%';
-        if (p >= 100) {
-            clearInterval(iv);
-            setTimeout(() => { fill.style.width = '0%'; done(); }, 250);
+    function applySettingsToDom() {
+        const root = document.documentElement;
+        const effective = C.applyThemeToDocument(state.settings.theme);
+        root.setAttribute('data-motion', state.settings.motion ? 'on' : 'off');
+        root.setAttribute('data-density', state.settings.density);
+        root.setAttribute('data-rows', state.settings.rowExpand ? 'expanded' : 'compact');
+        root.setAttribute('data-pin-name', state.settings.pinNameCol ? 'on' : 'off');
+        root.setAttribute('data-type-colors', state.settings.highlightTypeRows ? 'on' : 'off');
+        root.setAttribute('data-stats-bar', state.settings.showStatsBar ? 'on' : 'off');
+        root.style.setProperty('--cell-font', state.settings.fontSize + 'px');
+        syncThemeControls(effective);
+    }
+
+    function setTheme(theme) {
+        state.settings.theme = theme;
+        applySettingsToDom();
+        C.saveSettings(state.settings);
+    }
+
+    /* ---------- شريط التقدم ---------- */
+    function runProgress(done) {
+        const fill = document.getElementById('progressFill');
+        if (!fill) { done(); return; }
+        let p = 0;
+        const iv = setInterval(() => {
+            p += 20;
+            fill.style.width = Math.min(p, 100) + '%';
+            if (p >= 100) {
+                clearInterval(iv);
+                setTimeout(() => { fill.style.width = '0%'; done(); }, 180);
+            }
+        }, 45);
+    }
+
+    /* ---------- بناء رأس الجدول ---------- */
+    function makeStaticTh(label, width, className) {
+        const th = el('th', { scope: 'col', className: `th-static ${className || ''}`.trim(), text: label });
+        th.style.width = width;
+        return th;
+    }
+
+    function renderHeader() {
+        const tr = document.getElementById('headerRow');
+        const cells = [
+            makeStaticTh('م', '40px', 'col-seq'),
+            makeStaticTh('★', '38px', 'col-fav'),
+        ];
+
+        for (const col of visibleColumns()) {
+            const isSorted = state.sort.key === col.key;
+            const th = el('th', {
+                scope: 'col',
+                className: [
+                    col.key === 'name' ? 'col-name' : '',
+                    col.key === 'longestVerse' ? 'th-longest' : '',
+                ].filter(Boolean).join(' ') || null,
+                'aria-sort': isSorted ? (state.sort.asc ? 'ascending' : 'descending') : null,
+            });
+
+            const sortBtn = el('button', {
+                type: 'button',
+                className: 'th-sort-btn',
+                onClick: () => sortByKey(col.key),
+            },
+                iconEl(col.icon),
+                ' ',
+                col.label,
+                el('span', {
+                    className: 'sort-indicator',
+                    'aria-hidden': 'true',
+                    text: isSorted ? (state.sort.asc ? '▲' : '▼') : '⇅',
+                })
+            );
+
+            const isFiltered = Object.prototype.hasOwnProperty.call(state.columnFilters, col.key);
+            const filterBtn = el('button', {
+                type: 'button',
+                className: 'filter-btn' + (isFiltered ? ' filtered' : ''),
+                'aria-label': `تصفية حسب ${col.label}`,
+                'aria-expanded': 'false',
+                onClick: e => { e.stopPropagation(); showFilterMenu(col, th, e.currentTarget); },
+            }, '▼');
+
+            th.appendChild(el('div', { className: 'th-inner' }, sortBtn, filterBtn));
+            cells.push(th);
         }
-    }, 60);
-}
 
-/* ---------------------------------------------------------------------
-   6) بناء رأس الجدول
-   --------------------------------------------------------------------- */
-function renderHeader() {
-    const tr = document.getElementById('headerRow');
-    tr.innerHTML = '';
+        tr.replaceChildren(...cells);
+    }
 
-    // عمود التسلسل
-    tr.appendChild(makeStaticTh('م', '40px', 'col-seq'));
-    // عمود المفضلة
-    tr.appendChild(makeStaticTh('★', '34px', 'col-fav'));
+    /* ---------- بناء صفوف الجدول ---------- */
+    function createBadge(type) {
+        const makki = type === 'مكية';
+        return el('span', { className: 'type-badge ' + (makki ? 'makki-badge' : 'madani-badge') },
+            iconEl(makki ? 'fa-kaaba' : 'fa-moon'),
+            ' ',
+            type
+        );
+    }
 
-    visibleColumns().forEach(col => {
-        const th = document.createElement('th');
-        // ملاحظة: لا نضبط position:relative حتى لا نُلغِ تثبيت الرأس (sticky top)؛
-        // فالعنصر sticky يصلح أصلًا كمرجع لأيقونة التصفية المطلقة.
-        if (col.key === 'name') th.classList.add('col-name');
-        if (col.key === 'longestVerse') th.classList.add('th-longest');
+    function createCell(surah, col) {
+        if (col.key === 'type') {
+            return el('td', null, createBadge(surah.type));
+        }
 
-        const textSpan = document.createElement('span');
-        textSpan.className = 'header-text';
-        textSpan.innerHTML = `<i class="fa-solid ${col.icon}"></i> ${columnLabel(col)}`;
-        th.appendChild(textSpan);
+        const text = cellText(surah, col);
+        const classes = [];
+        if (col.verse) {
+            classes.push('cell-verse');
+            if (col.key === 'longestVerse') classes.push('cell-longest');
+        } else if (col.type === 'text') {
+            classes.push('cell-tag');
+        }
+        if (col.key === 'prophets' && text !== PLACEHOLDER) classes.push('cell-prophets');
 
-        const sortInd = document.createElement('span');
-        sortInd.className = 'sort-indicator';
-        if (state.sort.key === col.key) sortInd.textContent = state.sort.asc ? '▲' : '▼';
-        th.appendChild(sortInd);
+        if (col.key === 'name') {
+            const btn = el('button', {
+                type: 'button',
+                className: 'surah-name-btn',
+                text,
+                'aria-label': `عرض تفاصيل سورة ${text}`,
+                onClick: () => openDetail(surah),
+            });
+            return el('td', { className: 'surah-name col-name' }, btn);
+        }
 
-        const filterIcon = document.createElement('span');
-        filterIcon.className = 'filter-icon' + (state.columnFilters[col.key] ? ' filtered' : '');
-        filterIcon.innerHTML = '&#x25BC;';
-        filterIcon.addEventListener('click', e => { e.stopPropagation(); showFilterMenu(col, th); });
-        th.appendChild(filterIcon);
-
-        th.addEventListener('click', () => sortByKey(col.key));
-        tr.appendChild(th);
-    });
-}
-
-function makeStaticTh(label, width, className) {
-    const th = document.createElement('th');
-    th.textContent = label;
-    th.style.width = width;
-    th.style.cursor = 'default';
-    if (className) th.className = className;
-    return th;
-}
-
-/* ---------------------------------------------------------------------
-   7) بناء الصفوف — createBadge / createCell / createRow + DocumentFragment
-   --------------------------------------------------------------------- */
-function createBadge(type) {
-    const span = document.createElement('span');
-    const makki = type === 'مكية';
-    span.className = 'type-badge ' + (makki ? 'makki-badge' : 'madani-badge');
-    span.innerHTML = `<i class="fa-solid ${makki ? 'fa-kaaba' : 'fa-moon'}"></i> ${type}`;
-    return span;
-}
-
-function createCell(surah, col) {
-    const td = document.createElement('td');
-    if (col.key === 'type') {
-        td.appendChild(createBadge(surah.type));
+        const td = el('td', { className: classes.join(' ') || null, text });
+        if (col.verse || (col.type === 'text' && text.length > 18)) td.title = text;
         return td;
     }
-    const text = cellText(surah, col);
-    if (col.verse) {
-        td.className = 'cell-verse';
-        if (col.key === 'longestVerse') td.classList.add('cell-longest');
-    } else if (col.type === 'text') td.classList.add('cell-tag');
-    if (col.key === 'prophets' && text !== PLACEHOLDER) td.classList.add('cell-prophets');
-    td.textContent = text;
-    // تلميح بالنص الكامل عند الاقتطاع
-    if (col.verse || (col.type === 'text' && String(text).length > 18)) td.title = text;
-    return td;
-}
 
-function createRow(surah, index) {
-    const tr = document.createElement('tr');
-    tr.className = surah.type === 'مكية' ? 'makki' : 'madani';
+    const rowMap = new Map();
 
-    // التسلسل
-    const seq = document.createElement('td');
-    seq.className = 'col-seq';
-    seq.innerHTML = `<strong>${index + 1}</strong>`;
-    tr.appendChild(seq);
+    function createRow(surah, index) {
+        const isFav = state.favorites.has(surah.id);
+        const tr = el('tr', { className: surah.type === 'مكية' ? 'makki' : 'madani' });
 
-    // المفضلة
-    const favTd = document.createElement('td');
-    favTd.className = 'col-fav';
-    const favBtn = document.createElement('button');
-    favBtn.className = 'fav-btn' + (state.favorites.has(surah.id) ? ' active' : '');
-    favBtn.innerHTML = '<i class="fa-solid fa-star"></i>';
-    favBtn.title = 'إضافة إلى المفضلة';
-    favBtn.addEventListener('click', e => { e.stopPropagation(); toggleFavorite(surah.id); });
-    favTd.appendChild(favBtn);
-    tr.appendChild(favTd);
+        const seqStrong = el('strong', { text: String(index + 1) });
+        tr.appendChild(el('td', { className: 'col-seq' }, seqStrong));
 
-    visibleColumns().forEach(col => {
-        const cell = createCell(surah, col);
-        if (col.key === 'name') {
-            cell.classList.add('surah-name', 'col-name');
-            cell.style.cursor = 'pointer';
-            cell.title = 'عرض التفاصيل الكاملة';
-            cell.addEventListener('click', () => openDetail(surah));
+        const favBtn = el('button', {
+            type: 'button',
+            className: 'fav-btn' + (isFav ? ' active' : ''),
+            'aria-label': isFav ? `إزالة سورة ${surah.name} من المفضلة` : `إضافة سورة ${surah.name} إلى المفضلة`,
+            'aria-pressed': String(isFav),
+            onClick: e => { e.stopPropagation(); toggleFavorite(surah.id); },
+        }, iconEl('fa-star'));
+        tr.appendChild(el('td', { className: 'col-fav' }, favBtn));
+
+        for (const col of visibleColumns()) {
+            tr.appendChild(createCell(surah, col));
         }
-        tr.appendChild(cell);
-    });
-    return tr;
-}
-
-/* رسم الجدول كاملًا باستخدام DocumentFragment لتقليل عمليات إعادة التدفق */
-function renderTable() {
-    const tbody = document.getElementById('tableBody');
-    const colSpan = visibleColumns().length + 2;
-
-    if (state.filtered.length === 0) {
-        tbody.innerHTML = `<tr class="empty-row"><td colspan="${colSpan}">لا توجد نتائج مطابقة 🔍</td></tr>`;
-        return;
+        return { tr, seqStrong, favBtn };
     }
 
-    const fragment = document.createDocumentFragment();
-    state.filtered.forEach((surah, index) => fragment.appendChild(createRow(surah, index)));
+    function rebuildAllRows() {
+        rowMap.clear();
+        state.surahs.forEach((surah, idx) => {
+            rowMap.set(surah.id, createRow(surah, idx));
+        });
+    }
 
-    tbody.innerHTML = '';
-    tbody.appendChild(fragment);
-    if (state.settings.motion) tbody.firstElementChild?.parentElement.classList.add('fade-in');
-}
+    function refreshColumns() {
+        renderHeader();
+        rebuildAllRows();
+        renderTable();
+    }
 
-/* ---------------------------------------------------------------------
-   8) البحث والتصفية والفرز
-   --------------------------------------------------------------------- */
-/* بحث شامل في جميع حقول قاعدة البيانات */
-function searchData(list, term) {
-    if (!term) return list;
-    const t = term.toLowerCase();
-    return list.filter(s =>
-        Object.values(s).some(v => v != null && String(v).toLowerCase().includes(t))
-    );
-}
+    function renderTable() {
+        const tbody = document.getElementById('tableBody');
+        const colSpan = visibleColumns().length + 2;
 
-function filterData(list) {
-    return list.filter(s => {
-        if (state.settings.favoritesOnly && !state.favorites.has(s.id)) return false;
-        for (const key in state.columnFilters) {
-            let v = s[key];
-            if (v === undefined || v === null || v === '') v = PLACEHOLDER;
-            if (String(v) !== String(state.columnFilters[key])) return false;
+        if (state.filtered.length === 0) {
+            tbody.replaceChildren(
+                el('tr', { className: 'empty-row' },
+                    el('td', { colspan: String(colSpan), text: 'لا توجد نتائج مطابقة 🔍' })
+                )
+            );
+            return;
         }
-        return true;
-    });
-}
 
-function compareValues(a, b, asc) {
-    if (typeof a === 'number' && typeof b === 'number') return asc ? a - b : b - a;
-    const na = parseFloat(a), nb = parseFloat(b);
-    const isNa = !isNaN(na) && /^\d/.test(a), isNb = !isNaN(nb) && /^\d/.test(b);
-    if (isNa && isNb) return asc ? na - nb : nb - na;
-    const sa = a || '', sb = b || '';
-    return asc ? ('' + sa).localeCompare('' + sb, 'ar') : ('' + sb).localeCompare('' + sa, 'ar');
-}
+        const activeEl = document.activeElement && tbody.contains(document.activeElement) ? document.activeElement : null;
+        const fragment = document.createDocumentFragment();
+        state.filtered.forEach((surah, idx) => {
+            let entry = rowMap.get(surah.id);
+            if (!entry) {
+                entry = createRow(surah, idx);
+                rowMap.set(surah.id, entry);
+            }
+            entry.seqStrong.textContent = String(idx + 1);
+            fragment.appendChild(entry.tr);
+        });
+        tbody.replaceChildren(fragment);
+        if (activeEl && tbody.contains(activeEl)) activeEl.focus({ preventScroll: true });
+    }
 
-function sortData(list) {
-    if (!state.sort.key) return list;
-    const { key, asc } = state.sort;
-    return [...list].sort((x, y) => compareValues(x[key], y[key], asc));
-}
+    /* ---------- شريط حالة التصفية والبحث ---------- */
+    function renderFilterStatusBar(term) {
+        const bar = document.getElementById('filterStatusBar');
+        const chipsBox = document.getElementById('filterChips');
+        const rc = document.getElementById('resultCount');
+        if (!bar || !chipsBox) return;
 
-/* خط الأنابيب الموحّد: بحث ← تصفية ← فرز ← عرض ← إحصائيات */
-function applyAll() {
-    const term = document.getElementById('searchBox').value;
-    state.settings.lastSearch = term;
-    let list = searchData(state.surahs, term);
-    list = filterData(list);
-    list = sortData(list);
-    state.filtered = list;
-    renderTable();
-    updateStats();
-    saveSettings();
-}
+        const chips = [];
+        if (term && term.trim()) {
+            chips.push(el('span', { className: 'filter-chip' },
+                `بحث: «${term.trim()}»`,
+                el('button', {
+                    type: 'button',
+                    'aria-label': 'إزالة نص البحث',
+                    text: '×',
+                    onClick: () => {
+                        const sb = document.getElementById('searchBox');
+                        sb.value = '';
+                        updateSearchClear();
+                        applyAll();
+                    },
+                })
+            ));
+        }
+        if (state.settings.favoritesOnly) {
+            chips.push(el('span', { className: 'filter-chip' },
+                'المفضلة فقط ★',
+                el('button', {
+                    type: 'button',
+                    'aria-label': 'إلغاء عرض المفضلة فقط',
+                    text: '×',
+                    onClick: () => {
+                        state.settings.favoritesOnly = false;
+                        C.saveSettings(state.settings);
+                        applyAll();
+                    },
+                })
+            ));
+        }
+        for (const [key, val] of Object.entries(state.columnFilters)) {
+            const colLabel = COLUMN_BY_KEY[key]?.label || key;
+            const displayVal = (key === 'disconnectedLetters' && val === 'لا') ? '0 (لا)' : val;
+            chips.push(el('span', { className: 'filter-chip' },
+                `${colLabel}: ${displayVal}`,
+                el('button', {
+                    type: 'button',
+                    'aria-label': `إزالة تصفية ${colLabel}`,
+                    text: '×',
+                    onClick: () => {
+                        delete state.columnFilters[key];
+                        renderHeader();
+                        applyAll();
+                    },
+                })
+            ));
+        }
 
-function sortByKey(key) {
-    if (state.sort.key === key) state.sort.asc = !state.sort.asc;
-    else { state.sort.key = key; state.sort.asc = true; }
-    renderHeader();
-    applyAll();
-}
+        chipsBox.replaceChildren(...chips);
+        if (rc) rc.textContent = `عرض ${state.filtered.length} من ${state.surahs.length} سورة`;
+        bar.classList.toggle('visible', chips.length > 0);
+    }
 
-/* ---------------------------------------------------------------------
-   9) قائمة تصفية الأعمدة
-   --------------------------------------------------------------------- */
-let openMenu = null;
+    /* ---------- خط الأنابيب الموحّد ---------- */
+    function applyAll() {
+        const term = document.getElementById('searchBox').value;
+        let list = searchData(state.surahs, term);
+        list = filterData(list);
+        list = sortData(list);
+        state.filtered = list;
+        renderTable();
+        updateStats();
+        renderFilterStatusBar(term);
 
-function showFilterMenu(col, headerEl) {
-    closeFilterMenu();
-    const menu = document.createElement('div');
-    menu.className = 'filter-menu';
-    const ul = document.createElement('ul');
-    menu.appendChild(ul);
+        const status = document.getElementById('tableStatus');
+        if (status) status.textContent = `عرض ${list.length} من ${state.surahs.length} سورة`;
+    }
 
-    // حساب القيم الفريدة
-    const counts = {};
-    state.surahs.forEach(s => {
-        let v = s[col.key];
-        if (v === undefined || v === null || v === '') v = PLACEHOLDER;
-        counts[v] = (counts[v] || 0) + 1;
-    });
-    const entries = Object.entries(counts).sort((a, b) => compareValues(a[0], b[0], true));
+    function sortByKey(key) {
+        if (state.sort.key === key) state.sort.asc = !state.sort.asc;
+        else { state.sort.key = key; state.sort.asc = true; }
+        renderHeader();
+        applyAll();
+    }
 
-    ul.appendChild(makeFilterItem('عرض الكل', state.surahs.length, !state.columnFilters[col.key], () => {
-        delete state.columnFilters[col.key];
-        closeFilterMenu(); renderHeader(); applyAll();
-    }));
-    entries.forEach(([value, count]) => {
-        ul.appendChild(makeFilterItem(value, count, state.columnFilters[col.key] === value, () => {
-            state.columnFilters[col.key] = value;
-            closeFilterMenu(); renderHeader(); applyAll();
-        }));
-    });
+    /* ---------- قائمة تصفية الأعمدة ---------- */
+    let openMenu = null;
+    let openMenuTrigger = null;
 
-    document.body.appendChild(menu);
-    const rect = headerEl.getBoundingClientRect();
-    menu.style.top = (rect.bottom + window.scrollY) + 'px';
-    menu.style.right = (window.innerWidth - rect.right - window.scrollX) + 'px';
-    openMenu = menu;
-}
+    function closeFilterMenu() {
+        if (openMenu) {
+            openMenu.remove();
+            openMenu = null;
+        }
+        if (openMenuTrigger) {
+            openMenuTrigger.setAttribute('aria-expanded', 'false');
+            openMenuTrigger = null;
+        }
+    }
 
-function makeFilterItem(label, count, active, onClick) {
-    const li = document.createElement('li');
-    li.textContent = label;
-    if (active) li.classList.add('active');
-    const c = document.createElement('span');
-    c.textContent = count;
-    li.appendChild(c);
-    li.addEventListener('click', onClick);
-    return li;
-}
-
-function closeFilterMenu() {
-    if (openMenu) { openMenu.remove(); openMenu = null; }
-}
-
-document.addEventListener('click', e => {
-    if (openMenu && !openMenu.contains(e.target) && !e.target.classList.contains('filter-icon')) {
+    function showFilterMenu(col, headerEl, triggerBtn) {
+        if (openMenu && openMenuTrigger === triggerBtn) {
+            closeFilterMenu();
+            return;
+        }
         closeFilterMenu();
-    }
-});
 
-/* ---------------------------------------------------------------------
-   10) الإحصائيات
-   --------------------------------------------------------------------- */
-function updateStats() {
-    const list = state.filtered;
-    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-    set('statShown', formatNumber(list.length));
-    set('statMakki', formatNumber(list.filter(s => s.type === 'مكية').length));
-    set('statMadani', formatNumber(list.filter(s => s.type === 'مدنية').length));
-    set('statVerses', formatNumber(list.reduce((a, s) => a + (s.verses || 0), 0)));
-    set('statWords', formatNumber(list.reduce((a, s) => a + (typeof s.words === 'number' ? s.words : 0), 0)));
-    set('statSajdahs', formatNumber(list.reduce((a, s) => a + (s.sajdahs || 0), 0)));
-    set('statFav', formatNumber(state.favorites.size));
-    const withProphets = list.filter(s => s.prophets && s.prophets !== PLACEHOLDER).length;
-    set('statProphets', formatNumber(withProphets));
-    // بطاقات إضافية
-    const sum = k => list.reduce((a, s) => a + (typeof s[k] === 'number' ? s[k] : 0), 0);
-    set('statLetters', formatNumber(sum('letters')));
-    set('statPages', formatNumber(Math.round(sum('pageCount'))));
-    set('statLines', formatNumber(sum('lineCount')));
-    set('statJuzHizb', `${Math.round(sum('juzCount'))} / ${Math.round(sum('hizbCount'))}`);
-    const rc = document.getElementById('resultCount');
-    if (rc) rc.textContent = `عرض ${list.length} من ${state.surahs.length} سورة`;
-}
-
-/* ---------------------------------------------------------------------
-   11) المفضلة
-   --------------------------------------------------------------------- */
-function toggleFavorite(id) {
-    if (state.favorites.has(id)) state.favorites.delete(id);
-    else state.favorites.add(id);
-    saveFavorites();
-    applyAll();
-}
-
-/* ---------------------------------------------------------------------
-   12) نافذة تفاصيل السورة
-   --------------------------------------------------------------------- */
-function openDetail(surah) {
-    const modal = document.getElementById('detailModal');
-    document.getElementById('detailTitle').textContent = 'سورة ' + surah.name;
-    const body = document.getElementById('detailBody');
-    body.innerHTML = '';
-
-    COLUMNS.forEach(col => {
-        const item = document.createElement('div');
-        item.className = 'detail-item' + (col.verse || col.key === 'allahNames' ? ' full' : '');
-        item.innerHTML = `<div class="k">${col.label}</div><div class="v ${col.verse ? 'detail-verse' : ''}">${cellText(surah, col)}</div>`;
-        body.appendChild(item);
-    });
-
-    document.getElementById('overlay').classList.add('open');
-    modal.classList.add('open');
-}
-
-function closeDetail() {
-    document.getElementById('detailModal').classList.remove('open');
-    if (!document.getElementById('settingsDrawer').classList.contains('open')) {
-        document.getElementById('overlay').classList.remove('open');
-    }
-}
-
-/* ---------------------------------------------------------------------
-   13) لوحة الإعدادات الشاملة
-   --------------------------------------------------------------------- */
-function makeColumnToggle(col, draggable) {
-    const label = document.createElement('label');
-    label.className = 'column-item';
-    label.dataset.key = col.key;
-    if (draggable) {
-        const grip = document.createElement('i');
-        grip.className = 'fa-solid fa-grip-vertical drag-grip';
-        grip.title = 'اسحب لإعادة الترتيب';
-        label.appendChild(grip);
-    }
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = isColumnVisible(col.key);
-    cb.addEventListener('change', () => {
-        const set = new Set(state.settings.visibleColumns);
-        if (cb.checked) set.add(col.key); else set.delete(col.key);
-        state.settings.visibleColumns = COLUMNS.filter(c => set.has(c.key)).map(c => c.key);
-        saveSettings();
-        renderHeader();
-        renderTable();
-    });
-    label.appendChild(cb);
-    const span = document.createElement('span');
-    span.innerHTML = `<i class="fa-solid ${col.icon}"></i> ${col.label}`;
-    label.appendChild(span);
-    return label;
-}
-
-/* تفعيل إعادة الترتيب بالسحب والإفلات على قائمة الأعمدة الرئيسية */
-function getDragAfterElement(container, y) {
-    const els = [...container.querySelectorAll('.column-item:not(.dragging)')];
-    return els.reduce((closest, child) => {
-        const box = child.getBoundingClientRect();
-        const offset = y - box.top - box.height / 2;
-        if (offset < 0 && offset > closest.offset) return { offset, element: child };
-        return closest;
-    }, { offset: -Infinity }).element;
-}
-
-/* إعادة الترتيب عبر Pointer Events لتعمل على الكمبيوتر واللمس (الجوال) معًا.
-   يبدأ السحب من المقبض فقط حتى يبقى تمرير القائمة ممكنًا. */
-function enableDragReorder(listEl) {
-    if (listEl._dndBound) return;
-    listEl._dndBound = true;
-    let dragEl = null;
-
-    listEl.addEventListener('pointerdown', e => {
-        const grip = e.target.closest('.drag-grip');
-        if (!grip) return;
-        dragEl = grip.closest('.column-item');
-        if (!dragEl) return;
-        dragEl.classList.add('dragging');
-        listEl.setPointerCapture(e.pointerId);
-        e.preventDefault();
-    });
-
-    listEl.addEventListener('pointermove', e => {
-        if (!dragEl) return;
-        e.preventDefault();
-        const after = getDragAfterElement(listEl, e.clientY);
-        if (after == null) listEl.appendChild(dragEl);
-        else if (after !== dragEl) listEl.insertBefore(dragEl, after);
-    });
-
-    const finish = e => {
-        if (!dragEl) return;
-        dragEl.classList.remove('dragging');
-        dragEl = null;
-        try { listEl.releasePointerCapture(e.pointerId); } catch (_) {}
-        state.settings.columnOrder = [...listEl.querySelectorAll('.column-item')].map(el => el.dataset.key);
-        saveSettings();
-        renderHeader();
-        renderTable();
-    };
-    listEl.addEventListener('pointerup', finish);
-    listEl.addEventListener('pointercancel', finish);
-}
-
-function buildSettingsPanel() {
-    // الأعمدة الأساسية (مرتّبة حسب تفضيل المستخدم، قابلة للسحب والإفلات)
-    const list = document.getElementById('columnsList');
-    list.innerHTML = '';
-    orderedColumns().filter(c => !c.extra).forEach(col => list.appendChild(makeColumnToggle(col, true)));
-    enableDragReorder(list);
-
-    // البيانات الإضافية (مصحف ١٤٤١)
-    const extraList = document.getElementById('extraColumnsList');
-    if (extraList) {
-        extraList.innerHTML = '';
-        COLUMNS.filter(c => c.extra).forEach(col => extraList.appendChild(makeColumnToggle(col)));
-    }
-
-    // مزامنة عناصر التحكم مع الحالة
-    document.getElementById('setTheme').checked = state.settings.theme === 'dark';
-    document.getElementById('setMotion').checked = state.settings.motion;
-    document.getElementById('setDensity').value = state.settings.density;
-    document.getElementById('setFontSize').value = state.settings.fontSize;
-    document.getElementById('fontSizeVal').textContent = state.settings.fontSize + 'px';
-    document.getElementById('setFavOnly').checked = state.settings.favoritesOnly;
-    document.getElementById('setRowExpand').checked = state.settings.rowExpand;
-}
-
-function bindSettingsControls() {
-    document.getElementById('setTheme').addEventListener('change', e => {
-        setTheme(e.target.checked ? 'dark' : 'light');
-    });
-    document.getElementById('setMotion').addEventListener('change', e => {
-        state.settings.motion = e.target.checked; applySettingsToDom(); saveSettings();
-    });
-    document.getElementById('setDensity').addEventListener('change', e => {
-        state.settings.density = e.target.value; applySettingsToDom(); saveSettings();
-    });
-    document.getElementById('setFontSize').addEventListener('input', e => {
-        state.settings.fontSize = +e.target.value;
-        document.getElementById('fontSizeVal').textContent = e.target.value + 'px';
-        applySettingsToDom(); saveSettings();
-    });
-    document.getElementById('setFavOnly').addEventListener('change', e => {
-        state.settings.favoritesOnly = e.target.checked; saveSettings(); applyAll();
-    });
-    document.getElementById('setRowExpand').addEventListener('change', e => {
-        state.settings.rowExpand = e.target.checked; applySettingsToDom(); saveSettings();
-    });
-    document.getElementById('colsShowAll').addEventListener('click', () => {
-        state.settings.visibleColumns = COLUMNS.map(c => c.key);
-        saveSettings(); buildSettingsPanel(); renderHeader(); renderTable();
-    });
-    document.getElementById('colsReset').addEventListener('click', () => {
-        state.settings.visibleColumns = COLUMNS.filter(c => !c.extra).map(c => c.key);
-        state.settings.columnOrder = COLUMNS.filter(c => !c.extra).map(c => c.key);
-        saveSettings(); buildSettingsPanel(); renderHeader(); renderTable();
-    });
-    // البيانات الإضافية: إظهار/إخفاء الكل
-    const extraShowAll = document.getElementById('extraShowAll');
-    if (extraShowAll) extraShowAll.addEventListener('click', () => {
-        const set = new Set(state.settings.visibleColumns);
-        COLUMNS.filter(c => c.extra).forEach(c => set.add(c.key));
-        state.settings.visibleColumns = COLUMNS.filter(c => set.has(c.key)).map(c => c.key);
-        saveSettings(); buildSettingsPanel(); renderHeader(); renderTable();
-    });
-    const extraHideAll = document.getElementById('extraHideAll');
-    if (extraHideAll) extraHideAll.addEventListener('click', () => {
-        const extra = new Set(COLUMNS.filter(c => c.extra).map(c => c.key));
-        state.settings.visibleColumns = state.settings.visibleColumns.filter(k => !extra.has(k));
-        saveSettings(); buildSettingsPanel(); renderHeader(); renderTable();
-    });
-    document.getElementById('resetAll').addEventListener('click', () => {
-        if (confirm('استعادة جميع الإعدادات الافتراضية؟')) {
-            state.settings = defaultSettings();
-            state.columnFilters = {};
-            saveSettings();
-            applySettingsToDom();
-            document.getElementById('searchBox').value = '';
-            buildSettingsPanel(); renderHeader(); applyAll();
-            toast('تمت استعادة الإعدادات الافتراضية');
+        const counts = {};
+        for (const s of state.surahs) {
+            if (col.multiValue) {
+                const tokens = C.getColumnTokens(s, col);
+                if (!tokens.length) counts[PLACEHOLDER] = (counts[PLACEHOLDER] || 0) + 1;
+                else for (const tok of tokens) counts[tok] = (counts[tok] || 0) + 1;
+            } else {
+                let v = s[col.key];
+                if (v === undefined || v === null || v === '') v = PLACEHOLDER;
+                counts[v] = (counts[v] || 0) + 1;
+            }
         }
-    });
-    document.getElementById('clearFav').addEventListener('click', () => {
-        state.favorites.clear(); saveFavorites(); applyAll();
-        toast('تم مسح المفضلة');
-    });
-}
+        const entries = Object.entries(counts).sort((a, b) => compareValues(a[0], b[0], true));
 
-function openSettings() {
-    buildSettingsPanel();
-    document.getElementById('overlay').classList.add('open');
-    document.getElementById('settingsDrawer').classList.add('open');
-}
-function closeSettings() {
-    document.getElementById('settingsDrawer').classList.remove('open');
-    if (!document.getElementById('detailModal').classList.contains('open')) {
-        document.getElementById('overlay').classList.remove('open');
+        const ul = el('ul');
+        const makeOpt = (label, count, active, onClick) => el('li', null,
+            el('button', {
+                type: 'button',
+                className: 'filter-option' + (active ? ' active' : ''),
+                onClick,
+            }, label, el('span', { text: String(count) }))
+        );
+
+        const renderOptions = (query = '') => {
+            const qNorm = C.normalizeArabic(query);
+            const items = [
+                makeOpt('عرض الكل', state.surahs.length, !Object.prototype.hasOwnProperty.call(state.columnFilters, col.key), () => {
+                    delete state.columnFilters[col.key];
+                    closeFilterMenu(); renderHeader(); applyAll();
+                }),
+            ];
+            for (const [value, count] of entries) {
+                const display = (col.key === 'disconnectedLetters' && value === 'لا') ? '0 (لا)' : String(value);
+                if (qNorm && !C.normalizeArabic(display).includes(qNorm)) continue;
+                items.push(makeOpt(display, count, state.columnFilters[col.key] === value, () => {
+                    state.columnFilters[col.key] = value;
+                    closeFilterMenu(); renderHeader(); applyAll();
+                }));
+            }
+            ul.replaceChildren(...items);
+        };
+
+        renderOptions();
+
+        const menu = el('div', { className: 'filter-menu', role: 'region', 'aria-label': `قائمة تصفية ${col.label}` });
+        if (entries.length > 8) {
+            const filterInput = el('input', {
+                type: 'search',
+                placeholder: 'تصفية القائمة...',
+                'aria-label': `بحث في قيم ${col.label}`,
+                onInput: e => renderOptions(e.target.value),
+            });
+            menu.appendChild(el('div', { className: 'filter-search' }, filterInput));
+            setTimeout(() => filterInput.focus(), 0);
+        }
+        menu.appendChild(ul);
+        document.body.appendChild(menu);
+
+        // تموضع ذكي لا يخرج عن حدود الشاشة
+        const rect = headerEl.getBoundingClientRect();
+        const menuW = menu.offsetWidth || 220;
+        const menuH = menu.offsetHeight || 280;
+        let left = rect.right - menuW;
+        if (left < 8) left = 8;
+        if (left + menuW > window.innerWidth - 8) left = window.innerWidth - menuW - 8;
+        let top = rect.bottom + 2;
+        if (top + menuH > window.innerHeight - 8) top = Math.max(8, rect.top - menuH - 2);
+
+        menu.style.top = top + 'px';
+        menu.style.left = left + 'px';
+
+        openMenu = menu;
+        openMenuTrigger = triggerBtn;
+        if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'true');
     }
-}
 
-/* ---------------------------------------------------------------------
-   14) التصدير إلى Excel — يشمل كل الأعمدة بغض النظر عن الظهور
-   --------------------------------------------------------------------- */
-/* تصدير Excel كجدول منسّق عبر ExcelJS:
-   خط أكبر + عرض أعمدة بحسب المحتوى + اتجاه RTL + تصفية لكل الأعمدة + تجميد عند C2 */
-async function exportToExcel() {
-    if (typeof ExcelJS === 'undefined') { toast('مكتبة التصدير قيد التحميل، حاول بعد لحظات'); return; }
-    toast('جارٍ تجهيز ملف Excel...');
+    /* ---------- الإحصائيات السفلية ---------- */
+    function updateStats() {
+        const list = state.filtered;
+        const set = (id, val) => { const n = document.getElementById(id); if (n) n.textContent = val; };
+        const sum = k => list.reduce((a, s) => a + (typeof s[k] === 'number' ? s[k] : 0), 0);
 
-    const headers = ['م', ...COLUMNS.map(c => c.label)];
-    const dataRows = state.surahs.map(s => [s.id, ...COLUMNS.map(c => {
-        const v = s[c.key];
-        return (c.type === 'num' && typeof v === 'number') ? v : cellText(s, c);
-    })]);
+        set('statShown', formatNumber(list.length));
+        set('statMakki', formatNumber(list.filter(s => s.type === 'مكية').length));
+        set('statMadani', formatNumber(list.filter(s => s.type === 'مدنية').length));
+        set('statVerses', formatNumber(sum('verses')));
+        set('statWords', formatNumber(sum('words')));
+        set('statSajdahs', formatNumber(sum('sajdahs')));
+        set('statLetters', formatNumber(sum('letters')));
+        set('statPages', formatNumber(Math.round(sum('pageCount'))));
+        set('statLines', formatNumber(sum('lineCount')));
+        set('statJuzHizb', `${Math.round(sum('juzCount'))} / ${Math.round(sum('hizbCount'))}`);
+        set('statProphets', formatNumber(list.filter(s => s.prophets && s.prophets !== PLACEHOLDER).length));
+        set('statFav', formatNumber(state.favorites.size));
+    }
 
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('قاعدة بيانات القرآن', {
-        views: [{ rightToLeft: true, state: 'frozen', xSplit: 2, ySplit: 1, topLeftCell: 'C2' }],
-    });
+    /* ---------- المفضلة (تحديث دقيق بدون إعادة بناء الجدول) ---------- */
+    function toggleFavorite(id) {
+        const isFav = !state.favorites.has(id);
+        if (isFav) state.favorites.add(id);
+        else state.favorites.delete(id);
+        C.saveFavorites(state.favorites);
 
-    ws.addRow(headers);
-    dataRows.forEach(r => ws.addRow(r));
+        const entry = rowMap.get(id);
+        const surah = state.surahs.find(s => s.id === id);
+        if (entry && entry.favBtn) {
+            entry.favBtn.classList.toggle('active', isFav);
+            entry.favBtn.setAttribute('aria-pressed', String(isFav));
+            if (surah) {
+                entry.favBtn.setAttribute('aria-label', isFav ? `إزالة سورة ${surah.name} من المفضلة` : `إضافة سورة ${surah.name} إلى المفضلة`);
+            }
+        }
 
-    const thin = { style: 'thin', color: { argb: 'FFD8DEE6' } };
-    const allBorders = { top: thin, bottom: thin, left: thin, right: thin };
+        if (state.settings.favoritesOnly) applyAll();
+        else updateStats();
+    }
 
-    // تنسيق صف الرأس
-    const headerRow = ws.getRow(1);
-    headerRow.height = 24;
-    headerRow.eachCell(cell => {
-        cell.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2980B9' } };
-        cell.alignment = { horizontal: 'center', vertical: 'middle' };
-        cell.border = allBorders;
-    });
+    /* ---------- دعم Light Dismiss للنوافذ الأصلية (<dialog>) ---------- */
+    function installDialogDismissFallback(dialog) {
+        if (!dialog || ('closedBy' in HTMLDialogElement.prototype)) return;
+        const outside = e => {
+            const r = dialog.getBoundingClientRect();
+            return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', e => { pressedOutside = outside(e); });
+        dialog.addEventListener('pointerup', e => { if (pressedOutside && outside(e)) dialog.close(); });
+    }
 
-    // تنسيق الخلايا + حساب عرض كل عمود بحسب المحتوى
-    ws.columns.forEach((col, i) => {
-        let max = String(headers[i]).length;
-        col.eachCell({ includeEmpty: false }, (cell, rowNumber) => {
-            if (rowNumber === 1) return;
-            cell.font = { name: 'Arial', size: 12 };
-            cell.alignment = { horizontal: 'right', vertical: 'middle' };
-            cell.border = allBorders;
-            const len = String(cell.value == null ? '' : cell.value).length;
-            if (len > max) max = len;
+    /* ---------- نافذة تفاصيل السورة ---------- */
+    function openDetail(surah) {
+        const modal = document.getElementById('detailModal');
+        document.getElementById('detailTitle').textContent = 'سورة ' + surah.name;
+        const body = document.getElementById('detailBody');
+        body.replaceChildren(...COLUMNS.map(col =>
+            el('div', { className: 'detail-item' + (col.verse || col.key === 'allahNames' ? ' full' : '') },
+                el('div', { className: 'k', text: col.label }),
+                el('div', { className: 'v' + (col.verse ? ' detail-verse' : ''), text: cellText(surah, col) })
+            )
+        ));
+        if (!modal.open) modal.showModal();
+    }
+
+    /* ---------- لوحة الإعدادات وإعادة ترتيب الأعمدة ---------- */
+    function makeColumnToggle(col, draggable) {
+        const canDrag = Boolean(draggable && col.key !== 'name');
+        const children = [];
+        if (canDrag) {
+            children.push(el('i', { className: 'fa-solid fa-grip-vertical drag-grip', title: 'اسحب لإعادة الترتيب', 'aria-hidden': 'true' }));
+        } else if (draggable && col.key === 'name') {
+            children.push(el('i', { className: 'fa-solid fa-thumbtack', title: 'عمود مثبّت في البداية', style: 'color:var(--color-info);font-size:.78rem;padding:0 3px;', 'aria-hidden': 'true' }));
+        }
+        const cb = el('input', {
+            type: 'checkbox',
+            checked: isColumnVisible(col.key),
+            onChange: () => {
+                const set = new Set(state.settings.visibleColumns);
+                if (cb.checked) set.add(col.key); else set.delete(col.key);
+                state.settings.visibleColumns = COLUMNS.filter(c => set.has(c.key)).map(c => c.key);
+                C.saveSettings(state.settings);
+                refreshColumns();
+            },
         });
-        col.width = Math.min(Math.max(max + 2, 6), 70);
-    });
+        children.push(cb);
+        children.push(el('span', null, iconEl(col.icon), ' ', col.label));
+        return el('label', { className: 'column-item', dataset: { key: col.key, draggable: canDrag ? '1' : '0' } }, ...children);
+    }
 
-    // رمز التصفية (AutoFilter) لجميع الأعمدة على صف الرأس
-    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
+    function getDragAfterElement(container, y) {
+        const els = [...container.querySelectorAll('.column-item[data-draggable="1"]:not(.dragging)')];
+        return els.reduce((closest, child) => {
+            const box = child.getBoundingClientRect();
+            const offset = y - box.top - box.height / 2;
+            return (offset < 0 && offset > closest.offset) ? { offset, element: child } : closest;
+        }, { offset: -Infinity }).element;
+    }
 
-    const buffer = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'قاعدة_بيانات_القرآن_الكريم.xlsx';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
-    toast('تم تصدير ملف Excel');
-}
+    function enableDragReorder(listEl) {
+        if (listEl._dndBound) return;
+        listEl._dndBound = true;
+        let dragEl = null;
 
-/* ---------------------------------------------------------------------
-   15) صفحة البداية التعليمية (Onboarding)
-   --------------------------------------------------------------------- */
-const TUTORIAL_KEY = 'quranTutorialSeen';
-const TUTORIAL_STEPS = [
-    { icon: 'fa-book-quran', title: 'مرحبًا بك 👋', body: 'قاعدة بيانات تفاعلية لجميع سور القرآن الكريم الـ114، مع عشرات الحقول والإحصائيات الدقيقة لكل سورة.' },
-    { icon: 'fa-magnifying-glass', title: 'ابحث في كل شيء', body: 'صندوق البحث يبحث في جميع بيانات القاعدة: الأسماء، الأنبياء، الأسماء الحسنى، الأرقام، الألوان، الحيوانات، الكلمات وغيرها.' },
-    { icon: 'fa-sort', title: 'رتّب وصفِّ', body: 'انقر على عنوان أي عمود لترتيبه تصاعديًا/تنازليًا، واضغط أيقونة ▼ بجانب العنوان لتصفية القيم.' },
-    { icon: 'fa-table-columns', title: 'تحكّم بالأعمدة', body: 'من الإعدادات: أظهِر/أخفِ الأعمدة، واسحب المقبض ⋮⋮ لإعادة ترتيبها، وفعّل «البيانات الإضافية» (مصحف ١٤٤١)، وكبّر حجم الخط حتى 20.' },
-    { icon: 'fa-palette', title: 'المظهر والتفضيلات', body: 'بدّل الوضع الليلي بزر 🌙/☀️ أو من الإعدادات، وكلّ تفضيلاتك تُحفظ تلقائيًا في جهازك.' },
-    { icon: 'fa-star', title: 'المفضلة والإحصائيات والمسابقة', body: 'ميّز السور بالنجمة ⭐، وتفقّد صفحة الإحصائيات (20 رسمًا بيانيًا)، واختبر معلوماتك في «المسابقة» 🏆. اسحب يمينًا/يسارًا للتنقل. استمتع! 🌙' },
-];
-let tutStep = 0;
+        listEl.addEventListener('pointerdown', e => {
+            const grip = e.target.closest('.drag-grip');
+            if (!grip) return;
+            dragEl = grip.closest('.column-item[data-draggable="1"]');
+            if (!dragEl) return;
+            dragEl.classList.add('dragging');
+            listEl.setPointerCapture(e.pointerId);
+            e.preventDefault();
+        });
 
-function renderTutorial() {
-    const s = TUTORIAL_STEPS[tutStep];
-    document.querySelector('#onboarding .onboarding-icon').innerHTML = `<i class="fa-solid ${s.icon}"></i>`;
-    document.getElementById('tutTitle').textContent = s.title;
-    document.getElementById('tutBody').textContent = s.body;
-    const dots = document.getElementById('tutDots');
-    dots.innerHTML = TUTORIAL_STEPS.map((_, i) => `<span class="${i === tutStep ? 'active' : ''}"></span>`).join('');
-    document.getElementById('tutPrev').style.visibility = tutStep === 0 ? 'hidden' : 'visible';
-    document.getElementById('tutNext').textContent = tutStep === TUTORIAL_STEPS.length - 1 ? 'ابدأ الآن' : 'التالي';
-}
+        listEl.addEventListener('pointermove', e => {
+            if (!dragEl) return;
+            e.preventDefault();
+            const after = getDragAfterElement(listEl, e.clientY);
+            if (after == null) listEl.appendChild(dragEl);
+            else if (after !== dragEl) listEl.insertBefore(dragEl, after);
+        });
 
-function gotoTutStep(delta) {
-    const n = tutStep + delta;
-    if (n >= 0 && n < TUTORIAL_STEPS.length) { tutStep = n; renderTutorial(); }
-    else if (n >= TUTORIAL_STEPS.length) closeTutorial();
-}
+        const finish = e => {
+            if (!dragEl) return;
+            dragEl.classList.remove('dragging');
+            dragEl = null;
+            try { listEl.releasePointerCapture(e.pointerId); } catch (_) {}
+            state.settings.columnOrder = [...listEl.querySelectorAll('.column-item')].map(node => node.dataset.key);
+            C.saveSettings(state.settings);
+            refreshColumns();
+        };
+        listEl.addEventListener('pointerup', finish);
+        listEl.addEventListener('pointercancel', finish);
+    }
 
-function openTutorial() { tutStep = 0; renderTutorial(); document.getElementById('onboarding').classList.add('open'); }
-function closeTutorial() {
-    document.getElementById('onboarding').classList.remove('open');
-    localStorage.setItem(TUTORIAL_KEY, '1');
-}
+    function buildSettingsPanel() {
+        const list = document.getElementById('columnsList');
+        list.replaceChildren(...orderedColumns().filter(c => !c.extra).map(col => makeColumnToggle(col, true)));
+        enableDragReorder(list);
 
-function bindTutorial() {
-    document.getElementById('btnTutorial').addEventListener('click', e => { e.preventDefault(); openTutorial(); });
-    document.getElementById('tutorialSkip').addEventListener('click', closeTutorial);
-    const finishBtn = document.getElementById('tutFinish');
-    if (finishBtn) finishBtn.addEventListener('click', closeTutorial);
-    document.getElementById('tutPrev').addEventListener('click', () => gotoTutStep(-1));
-    document.getElementById('tutNext').addEventListener('click', () => gotoTutStep(1));
+        const extraList = document.getElementById('extraColumnsList');
+        if (extraList) {
+            extraList.replaceChildren(...COLUMNS.filter(c => c.extra).map(col => makeColumnToggle(col, false)));
+        }
 
-    // دعم السحب (اللمس والماوس) للتنقل بين الخطوات
-    const card = document.querySelector('#onboarding .onboarding-card');
-    let sx = null;
-    card.addEventListener('pointerdown', e => { sx = e.clientX; });
-    card.addEventListener('pointerup', e => {
-        if (sx == null) return;
-        const dx = e.clientX - sx; sx = null;
-        if (Math.abs(dx) < 45) return;       // تجاهل النقرات الصغيرة
-        gotoTutStep(dx < 0 ? 1 : -1);        // يسار = التالي، يمين = السابق
-    });
-}
+        document.getElementById('setTheme').value = state.settings.theme;
+        document.getElementById('setMotion').checked = state.settings.motion;
+        document.getElementById('setDensity').value = state.settings.density;
+        document.getElementById('setFontSize').value = state.settings.fontSize;
+        document.getElementById('fontSizeVal').textContent = state.settings.fontSize + 'px';
+        document.getElementById('setFavOnly').checked = state.settings.favoritesOnly;
+        document.getElementById('setRowExpand').checked = state.settings.rowExpand;
+        document.getElementById('setPinNameCol').checked = state.settings.pinNameCol;
+        document.getElementById('setTypeColors').checked = state.settings.highlightTypeRows;
+        document.getElementById('setShowStatsBar').checked = state.settings.showStatsBar;
+        document.getElementById('setDefaultSort').value = state.settings.defaultSort;
+    }
 
-/* ---------------------------------------------------------------------
-   16) ربط الأحداث والتشغيل
-   --------------------------------------------------------------------- */
-function updateSearchClear() {
-    const btn = document.getElementById('searchClear');
-    if (btn) btn.classList.toggle('show', !!document.getElementById('searchBox').value);
-}
+    function updateVisibleColumns(nextVisible, nextOrder) {
+        state.settings.visibleColumns = nextVisible.length ? nextVisible : ['name'];
+        if (nextOrder) state.settings.columnOrder = nextOrder;
+        C.saveSettings(state.settings);
+        buildSettingsPanel();
+        refreshColumns();
+    }
 
-function bindGlobalEvents() {
-    const searchBox = document.getElementById('searchBox');
-    searchBox.addEventListener('input', () => { updateSearchClear(); applyAll(); });
-    const searchClear = document.getElementById('searchClear');
-    if (searchClear) searchClear.addEventListener('click', () => {
-        searchBox.value = ''; updateSearchClear(); applyAll(); searchBox.focus();
-    });
-    document.getElementById('btnTheme').addEventListener('click', () => setTheme(state.settings.theme === 'dark' ? 'light' : 'dark'));
-    document.getElementById('btnExportExcel').addEventListener('click', exportToExcel);
-    document.getElementById('btnSettings').addEventListener('click', openSettings);
-    document.getElementById('drawerClose').addEventListener('click', closeSettings);
-    document.getElementById('detailClose').addEventListener('click', closeDetail);
-    document.getElementById('overlay').addEventListener('click', () => { closeSettings(); closeDetail(); });
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { closeSettings(); closeDetail(); closeFilterMenu(); closeTutorial(); }
-    });
-    bindSettingsControls();
-    bindTutorial();
-}
-
-async function init() {
-    loadSettings();
-    loadFavorites();
-    applySettingsToDom();
-    bindGlobalEvents();
-
-    // مسح كلمة البحث عند تحديث الصفحة (لا تُستعاد)
-    document.getElementById('searchBox').value = '';
-    updateSearchClear();
-
-    try {
-        const data = await fetchData();
-        state.surahs = normalizeData(data);
-        state.meta = data.meta || {};
-        renderHeader();
-        runProgress(() => {
+    function bindSettingsControls() {
+        document.getElementById('setTheme').addEventListener('change', e => setTheme(e.target.value));
+        document.getElementById('setMotion').addEventListener('change', e => {
+            state.settings.motion = e.target.checked; applySettingsToDom(); C.saveSettings(state.settings);
+        });
+        document.getElementById('setDensity').addEventListener('change', e => {
+            state.settings.density = e.target.value; applySettingsToDom(); C.saveSettings(state.settings);
+        });
+        document.getElementById('setFontSize').addEventListener('input', e => {
+            state.settings.fontSize = +e.target.value;
+            document.getElementById('fontSizeVal').textContent = e.target.value + 'px';
+            applySettingsToDom(); C.saveSettings(state.settings);
+        });
+        document.getElementById('setFavOnly').addEventListener('change', e => {
+            state.settings.favoritesOnly = e.target.checked; C.saveSettings(state.settings); applyAll();
+        });
+        document.getElementById('setRowExpand').addEventListener('change', e => {
+            state.settings.rowExpand = e.target.checked; applySettingsToDom(); C.saveSettings(state.settings);
+        });
+        document.getElementById('setPinNameCol').addEventListener('change', e => {
+            state.settings.pinNameCol = e.target.checked; applySettingsToDom(); C.saveSettings(state.settings);
+        });
+        document.getElementById('setTypeColors').addEventListener('change', e => {
+            state.settings.highlightTypeRows = e.target.checked; applySettingsToDom(); C.saveSettings(state.settings);
+        });
+        document.getElementById('setShowStatsBar').addEventListener('change', e => {
+            state.settings.showStatsBar = e.target.checked; applySettingsToDom(); C.saveSettings(state.settings);
+        });
+        document.getElementById('setDefaultSort').addEventListener('change', e => {
+            state.settings.defaultSort = e.target.value;
+            state.sort = parseDefaultSort(e.target.value);
+            C.saveSettings(state.settings);
+            renderHeader();
             applyAll();
-            // عرض الجولة التعليمية في أول زيارة فقط
-            if (!localStorage.getItem(TUTORIAL_KEY)) openTutorial();
         });
-    } catch (err) {
-        document.getElementById('tableBody').innerHTML =
-            `<tr class="empty-row"><td colspan="30">⚠️ ${err.message}<br><small>افتح الصفحة عبر خادم محلي (Live Server) لتفعيل تحميل JSON.</small></td></tr>`;
+
+        const extraKeys = new Set(COLUMNS.filter(c => c.extra).map(c => c.key));
+        const keptExtras = () => state.settings.visibleColumns.filter(k => extraKeys.has(k));
+
+        document.getElementById('colsShowAll').addEventListener('click', () => {
+            const set = new Set([...COLUMNS.filter(c => !c.extra).map(c => c.key), ...keptExtras()]);
+            updateVisibleColumns(COLUMNS.filter(c => set.has(c.key)).map(c => c.key));
+        });
+        const colsHideAll = document.getElementById('colsHideAll');
+        if (colsHideAll) colsHideAll.addEventListener('click', () => {
+            updateVisibleColumns(['name', ...keptExtras()]);
+        });
+        document.getElementById('colsReset').addEventListener('click', () => {
+            const def = C.defaultSettings();
+            updateVisibleColumns([...new Set([...def.visibleColumns, ...keptExtras()])], def.columnOrder);
+        });
+
+        const extraShowAll = document.getElementById('extraShowAll');
+        if (extraShowAll) extraShowAll.addEventListener('click', () => {
+            const set = new Set([...state.settings.visibleColumns, ...extraKeys]);
+            updateVisibleColumns(COLUMNS.filter(c => set.has(c.key)).map(c => c.key));
+        });
+
+        const extraHideAll = document.getElementById('extraHideAll');
+        if (extraHideAll) extraHideAll.addEventListener('click', () => {
+            updateVisibleColumns(state.settings.visibleColumns.filter(k => !extraKeys.has(k)));
+        });
+
+        document.getElementById('resetAll').addEventListener('click', () => {
+            if (confirm('استعادة جميع الإعدادات الافتراضية؟')) {
+                state.settings = C.defaultSettings();
+                state.columnFilters = {};
+                state.sort = parseDefaultSort(state.settings.defaultSort);
+                C.saveSettings(state.settings);
+                applySettingsToDom();
+                document.getElementById('searchBox').value = '';
+                updateSearchClear();
+                buildSettingsPanel(); renderHeader(); rebuildAllRows(); applyAll();
+                C.toast('تمت استعادة الإعدادات الافتراضية');
+            }
+        });
+
+        document.getElementById('clearFav').addEventListener('click', () => {
+            state.favorites.clear();
+            C.saveFavorites(state.favorites);
+            for (const entry of rowMap.values()) {
+                entry.favBtn.classList.remove('active');
+                entry.favBtn.setAttribute('aria-pressed', 'false');
+            }
+            applyAll();
+            C.toast('تم مسح المفضلة');
+        });
     }
-}
 
-document.addEventListener('DOMContentLoaded', init);
+    function openSettings() {
+        const drawer = document.getElementById('settingsDrawer');
+        buildSettingsPanel();
+        if (!drawer.open) drawer.showModal();
+        document.getElementById('btnSettings').setAttribute('aria-expanded', 'true');
+    }
 
-// تسجيل الـ Service Worker (PWA) إن توفّر
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-}
+    /* ---------- التصدير (Excel) ---------- */
+    function downloadBlob(blob, filename) {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    }
+
+    function getExportRows() {
+        if (state.filtered.length > 0) return state.filtered;
+        if (document.getElementById('searchBox')?.value || Object.keys(state.columnFilters).length || state.settings.favoritesOnly) {
+            C.toast('لا توجد صفوف مطابقة للتصدير');
+            return [];
+        }
+        return state.surahs;
+    }
+
+    async function exportToExcel() {
+        if (typeof ExcelJS === 'undefined') {
+            C.toast('مكتبة التصدير قيد التحميل أو غير متوفرة حاليًا');
+            return;
+        }
+        const rowsSource = getExportRows();
+        if (!rowsSource.length) return;
+        C.toast('جارٍ تجهيز ملف Excel...');
+
+        const headers = ['م', ...COLUMNS.map(c => c.label)];
+        const dataRows = rowsSource.map(s => extractRowValues(s, COLUMNS));
+
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('قاعدة بيانات القرآن', {
+            views: [{ rightToLeft: true, state: 'frozen', xSplit: 2, ySplit: 1, topLeftCell: 'C2' }],
+        });
+
+        ws.addRow(headers);
+        dataRows.forEach(r => ws.addRow(r));
+
+        const thin = { style: 'thin', color: { argb: 'FFD8DEE6' } };
+        const allBorders = { top: thin, bottom: thin, left: thin, right: thin };
+
+        const headerRow = ws.getRow(1);
+        headerRow.height = 24;
+        headerRow.eachCell(cell => {
+            cell.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2980B9' } };
+            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+            cell.border = allBorders;
+        });
+
+        ws.columns.forEach((col, i) => {
+            let max = String(headers[i]).length;
+            col.eachCell({ includeEmpty: false }, (cell, rowNumber) => {
+                if (rowNumber === 1) return;
+                cell.font = { name: 'Arial', size: 12 };
+                cell.alignment = { horizontal: 'right', vertical: 'middle' };
+                cell.border = allBorders;
+                const len = String(cell.value == null ? '' : cell.value).length;
+                if (len > max) max = len;
+            });
+            col.width = Math.min(Math.max(max + 2, 6), 70);
+        });
+
+        ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        downloadBlob(blob, 'قاعدة_بيانات_القرآن_الكريم.xlsx');
+        C.toast(`تم تصدير ${rowsSource.length} سورة إلى Excel`);
+    }
+
+    /* ---------- الجولة التعليمية (Onboarding Dialog) ---------- */
+    const TUTORIAL_STEPS = [
+        { icon: 'fa-book-quran', title: 'مرحبًا بك 👋', body: 'قاعدة بيانات تفاعلية لجميع سور القرآن الكريم الـ114، مع 48 حقلًا وإحصاءً دقيقًا لكل سورة.' },
+        { icon: 'fa-magnifying-glass', title: 'ابحث بذكاء', body: 'البحث يدعم تجاهل التشكيل وتوحيد الألف والهمزة، ويبحث في الأسماء والأنبياء والأسماء الحسنى والأرقام والحيوانات والكلمات.' },
+        { icon: 'fa-sort', title: 'رتّب وصفِّ', body: 'انقر عنوان أي عمود لترتيبه تصاعديًا أو تنازليًا، واضغط أيقونة ▼ بجانب العنوان لتصفية القيم.' },
+        { icon: 'fa-table-columns', title: 'تحكّم بالأعمدة', body: 'من الإعدادات: أظهِر أو أخفِ الأعمدة، اسحب المقبض ⋮⋮ لإعادة ترتيبها، خصّص الترتيب الافتراضي، وعدّل حجم الخط حتى 20px.' },
+        { icon: 'fa-file-export', title: 'المظهر والتصدير', body: 'بدّل السمة الفاتحة/الداكنة، وصدّر البيانات بنقرة واحدة إلى ملف Excel منسّق.' },
+        { icon: 'fa-star', title: 'المفضلة والإحصائيات والمسابقة', body: 'ميّز السور بالنجمة ⭐، واستكشف 27 رسمًا بيانيًا في «الإحصائيات» والصفحات التفاعلية الجديدة (مقارنة السور، الكشّاف، ترتيب النزول، الحروف والتشكيل) والمسابقة 🏆.' },
+    ];
+    let tutStep = 0;
+
+    function renderTutorial() {
+        const s = TUTORIAL_STEPS[tutStep];
+        document.querySelector('#onboarding .onboarding-icon').replaceChildren(iconEl(s.icon));
+        document.getElementById('tutTitle').textContent = s.title;
+        document.getElementById('tutBody').textContent = s.body;
+        document.getElementById('tutDots').replaceChildren(
+            ...TUTORIAL_STEPS.map((_, i) => el('span', { className: i === tutStep ? 'active' : null }))
+        );
+        document.getElementById('tutPrev').style.visibility = tutStep === 0 ? 'hidden' : 'visible';
+        document.getElementById('tutNext').textContent = tutStep === TUTORIAL_STEPS.length - 1 ? 'ابدأ الآن' : 'التالي';
+    }
+
+    function gotoTutStep(delta) {
+        const n = tutStep + delta;
+        if (n >= 0 && n < TUTORIAL_STEPS.length) { tutStep = n; renderTutorial(); }
+        else if (n >= TUTORIAL_STEPS.length) closeTutorial();
+    }
+
+    function openTutorial() {
+        tutStep = 0;
+        renderTutorial();
+        const dlg = document.getElementById('onboarding');
+        if (!dlg.open) dlg.showModal();
+    }
+
+    function closeTutorial() {
+        const dlg = document.getElementById('onboarding');
+        if (dlg.open) dlg.close();
+        C.safeStorageSet(C.STORAGE_KEYS.TUTORIAL, '1');
+    }
+
+    function bindTutorial() {
+        const dlg = document.getElementById('onboarding');
+        document.getElementById('btnTutorial').addEventListener('click', e => { e.preventDefault(); openTutorial(); });
+        document.getElementById('tutorialSkip').addEventListener('click', closeTutorial);
+        document.getElementById('tutFinish').addEventListener('click', closeTutorial);
+        document.getElementById('tutPrev').addEventListener('click', () => gotoTutStep(-1));
+        document.getElementById('tutNext').addEventListener('click', () => gotoTutStep(1));
+        dlg.addEventListener('close', () => C.safeStorageSet(C.STORAGE_KEYS.TUTORIAL, '1'));
+        dlg.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft') gotoTutStep(1);
+            else if (e.key === 'ArrowRight') gotoTutStep(-1);
+        });
+
+        const card = dlg.querySelector('.onboarding-card');
+        let sx = null;
+        card.addEventListener('pointerdown', e => { sx = e.clientX; });
+        card.addEventListener('pointerup', e => {
+            if (sx == null) return;
+            const dx = e.clientX - sx;
+            sx = null;
+            if (Math.abs(dx) < 45) return;
+            gotoTutStep(dx < 0 ? 1 : -1);
+        });
+    }
+
+    /* ---------- ربط الأحداث والتشغيل ---------- */
+    function updateSearchClear() {
+        const btn = document.getElementById('searchClear');
+        if (btn) btn.classList.toggle('show', !!document.getElementById('searchBox').value);
+    }
+
+    function bindGlobalEvents() {
+        const searchBox = document.getElementById('searchBox');
+        let searchTimer = null;
+        searchBox.addEventListener('input', () => {
+            updateSearchClear();
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(applyAll, 90);
+        });
+
+        const searchClear = document.getElementById('searchClear');
+        if (searchClear) searchClear.addEventListener('click', () => {
+            searchBox.value = '';
+            updateSearchClear();
+            applyAll();
+            searchBox.focus();
+        });
+
+        const clearAllBtn = document.getElementById('btnClearFilters');
+        if (clearAllBtn) clearAllBtn.addEventListener('click', () => {
+            searchBox.value = '';
+            updateSearchClear();
+            state.columnFilters = {};
+            state.settings.favoritesOnly = false;
+            C.saveSettings(state.settings);
+            renderHeader();
+            applyAll();
+        });
+
+        document.getElementById('btnTheme').addEventListener('click', () => {
+            const currentEff = C.resolveTheme(state.settings.theme);
+            setTheme(currentEff === 'dark' ? 'light' : 'dark');
+        });
+        document.getElementById('btnExportExcel').addEventListener('click', exportToExcel);
+        document.getElementById('btnSettings').addEventListener('click', openSettings);
+
+        const drawer = document.getElementById('settingsDrawer');
+        const detail = document.getElementById('detailModal');
+        const onboarding = document.getElementById('onboarding');
+        [drawer, detail, onboarding].forEach(installDialogDismissFallback);
+
+        document.getElementById('drawerClose').addEventListener('click', () => drawer.close());
+        drawer.addEventListener('close', () => {
+            document.getElementById('btnSettings').setAttribute('aria-expanded', 'false');
+        });
+        document.getElementById('detailClose').addEventListener('click', () => detail.close());
+        const detailPrint = document.getElementById('detailPrint');
+        if (detailPrint) detailPrint.addEventListener('click', () => {
+            const printArea = document.getElementById('printArea');
+            if (printArea) {
+                const titleText = document.getElementById('detailTitle').textContent;
+                const gridClone = document.getElementById('detailBody').cloneNode(true);
+                printArea.replaceChildren(
+                    el('div', { className: 'print-header' }, el('h1', { text: titleText })),
+                    gridClone
+                );
+            }
+            window.print();
+        });
+
+        document.addEventListener('click', e => {
+            if (openMenu && !openMenu.contains(e.target) && !e.target.closest('.filter-btn')) {
+                closeFilterMenu();
+            }
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && openMenu) closeFilterMenu();
+        });
+        const tableContainer = document.querySelector('.table-container');
+        if (tableContainer) tableContainer.addEventListener('scroll', closeFilterMenu, { passive: true });
+
+        bindSettingsControls();
+        bindTutorial();
+    }
+
+    async function init() {
+        C.initSharedHeader();
+        state.settings = C.loadSettings();
+        state.sort = parseDefaultSort(state.settings.defaultSort);
+        state.favorites = C.loadFavorites();
+        applySettingsToDom();
+        C.initThemeSync(eff => {
+            state.settings = C.loadSettings();
+            syncThemeControls(eff);
+        });
+        bindGlobalEvents();
+
+        const urlQuery = typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('q')
+            : '';
+        document.getElementById('searchBox').value = urlQuery || '';
+        updateSearchClear();
+
+        try {
+            const { meta, surahs } = await C.fetchQuranData();
+            state.meta = meta;
+            const metaEl = document.getElementById('settingsMeta');
+            if (metaEl && meta.schemaVersion) {
+                metaEl.textContent = `الإصدار ${meta.schemaVersion} · ${meta.riwayah || ''}`.trim();
+            }
+            state.surahs = indexSurahs(surahs);
+            renderHeader();
+            rebuildAllRows();
+            runProgress(() => {
+                applyAll();
+                if (!C.safeStorageGet(C.STORAGE_KEYS.TUTORIAL) || window.location.hash === '#tutorial') openTutorial();
+            });
+        } catch (err) {
+            const msg = err && err.message ? err.message : 'تعذّر تحميل البيانات';
+            document.getElementById('tableBody').replaceChildren(
+                el('tr', { className: 'empty-row' },
+                    el('td', { colspan: '12' },
+                        `⚠️ ${msg} `,
+                        el('br'),
+                        el('small', { text: 'افتح الصفحة عبر خادم محلي (Live Server) لتفعيل تحميل JSON.' })
+                    )
+                )
+            );
+        }
+    }
+
+    if (typeof document !== 'undefined') {
+        document.addEventListener('DOMContentLoaded', init);
+        C.registerServiceWorker();
+    }
+
+    return {
+        indexSurahs,
+        searchData,
+        filterData,
+        compareValues,
+        sortData,
+        parseDefaultSort,
+        extractRowValues,
+    };
+}));

@@ -3,146 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="أسئلة شائعة ومعلومات سريعة حول قاعدة بيانات القرآن الكريم">
+    <meta name="color-scheme" content="light dark">
+    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system';document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
     <meta name="theme-color" content="#2c3e50">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>أسئلة ومعلومات — قاعدة بيانات القرآن الكريم</title>
-    <link rel="manifest" href="manifest.json">
+
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        .faq-wrap { padding: 22px; max-width: 900px; margin: 0 auto; }
-        .faq-item {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-soft);
-            border-inline-start: 5px solid var(--color-info);
-            border-radius: var(--radius-md);
-            margin-bottom: 14px;
-            overflow: hidden;
-            box-shadow: var(--shadow-sm);
-            transition: box-shadow var(--speed), transform var(--speed);
-        }
-        .faq-item:hover { box-shadow: var(--shadow-md); }
-        .faq-item.open { border-inline-start-color: var(--color-accent); }
-        .faq-q {
-            padding: 17px 20px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            font-weight: 700;
-            font-size: 1.08rem;
-            color: var(--text-main);
-            transition: background var(--speed);
-        }
-        .faq-q:hover { background: var(--bg-surface-alt); }
-        .faq-q .chev {
-            transition: transform var(--speed); color: #fff; flex: 0 0 auto;
-            background: var(--color-info); width: 26px; height: 26px; border-radius: 50%;
-            display: inline-flex; align-items: center; justify-content: center; font-size: .8rem;
-        }
-        .faq-item.open .chev { transform: rotate(180deg); background: var(--color-accent); }
-        .faq-a {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height var(--speed) ease, padding var(--speed) ease;
-            padding: 0 20px;
-            color: var(--text-main);
-            font-size: 1.02rem;
-            line-height: 2.05;
-        }
-        .faq-item.open .faq-a { max-height: 600px; padding: 4px 20px 18px; border-top: 1px dashed var(--border-soft); }
-        .faq-q .q-icon { color: var(--color-info); margin-left: 8px; font-size: 1.05rem; }
-        .faq-item.open .q-icon { color: var(--color-accent); }
-        .section-title { padding: 6px 25px 0; color: var(--text-main); font-size: 1.25rem; text-align: center; }
-    </style>
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <script src="data-bundle.js" defer></script>
+    <script src="core.js" defer></script>
+    <script src="faq.js" defer></script>
 </head>
-<body>
+<body data-page="faq">
+    <a href="#main-content" class="skip-link visually-hidden">تجاوز إلى المحتوى الرئيسي</a>
+
     <div class="container">
         <header class="header">
             <div class="header-content">
-                <h1><i class="fa-solid fa-circle-question"></i> أسئلة ومعلومات</h1>
-                <p class="subtitle">كل ما تريد معرفته عن قاعدة بيانات القرآن الكريم</p>
-                <nav class="header-links">
-                    <a href="index.html"><i class="fa-solid fa-table"></i> الجدول</a>
-                    <a href="stats.html"><i class="fa-solid fa-chart-pie"></i> الإحصائيات</a>
-                    <a href="quiz.html"><i class="fa-solid fa-trophy"></i> المسابقة</a>
-                    <a href="https://github.com/Alhlhli/Quran-Database" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>
-                </nav>
+                <div class="header-top">
+                    <button type="button" class="nav-burger" id="navBurger" aria-label="قائمة الصفحات" aria-expanded="false" aria-controls="mainNav"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                    <div class="header-title">
+                        <h1><i class="fa-solid fa-circle-question" aria-hidden="true"></i> أسئلة ومعلومات</h1>
+                        <p class="subtitle">رواية حفص عن عاصم · دليل قاعدة بيانات القرآن الكريم</p>
+                    </div>
+                    <div class="header-tools">
+                        <button type="button" class="btn btn-toggle" id="btnThemePage" aria-label="تبديل السمة الفاتحة والغامقة"><i class="fa-solid fa-moon" aria-hidden="true"></i> <span class="btn-text">غامق</span></button>
+                    </div>
+                </div>
+                <nav class="header-links" id="mainNav" aria-label="التنقل الرئيسي"></nav>
             </div>
         </header>
 
-        <!-- معلومات سريعة (محسوبة من البيانات) -->
-        <section class="statistics" id="quickInfo"></section>
+        <main id="main-content" tabindex="-1">
+            <section class="statistics" id="quickInfo" aria-label="معلومات سريعة"></section>
 
-        <h2 class="section-title"><i class="fa-solid fa-comments"></i> الأسئلة الشائعة</h2>
-        <div class="faq-wrap" id="faqList"></div>
+            <section class="faq-wrap accordion" aria-labelledby="faqHeading">
+                <div class="faq-toolbar">
+                    <h2 class="section-title" id="faqHeading"><i class="fa-solid fa-comments" aria-hidden="true"></i> الأسئلة الشائعة</h2>
+                    <button type="button" class="btn-mini faq-toggle-all" id="faqToggleAll" aria-expanded="false">
+                        <span class="faq-expand-lbl"><i class="fa-solid fa-angles-down" aria-hidden="true"></i> توسيع الكل</span>
+                        <span class="faq-collapse-lbl"><i class="fa-solid fa-angles-up" aria-hidden="true"></i> طي الكل</span>
+                    </button>
+                </div>
+                <div id="faqList"></div>
+            </section>
+        </main>
     </div>
-
-    <script>
-    // تطبيق سمة الوضع الليلي المحفوظة
-    (function () {
-        try {
-            const s = JSON.parse(localStorage.getItem('quranSettings') || '{}');
-            document.documentElement.setAttribute('data-theme', s.theme || 'light');
-        } catch (e) {}
-    })();
-
-    const FAQ = [
-        ['ما هذا الموقع؟', 'قاعدة بيانات تفاعلية تعرض جميع سور القرآن الكريم الـ114 مع عشرات الحقول والإحصائيات لكل سورة، قابلة للبحث والفرز والتصفية والتصدير، إضافةً إلى صفحة رسوم بيانية ومسابقة تفاعلية.'],
-        ['ما رواية النص المعتمدة؟', 'جميع البيانات وفق رواية حفص عن عاصم، وهي الرواية الأكثر انتشارًا في العالم الإسلامي.'],
-        ['ما الفرق بين السور المكية والمدنية؟', 'المكية ما نزل قبل هجرة النبي ﷺ إلى المدينة، والمدنية ما نزل بعدها. في هذه القاعدة 86 سورة مكية و28 مدنية.'],
-        ['ما المقصود بـ«الحروف المقطعة»؟', 'هي حروف تبدأ بها بعض السور مثل (الم، الر، حم...) وتُعرف بفواتح السور، وعددها وتشكيلاتها من إعجاز القرآن.'],
-        ['كم عدد سجدات التلاوة؟', 'سجدات التلاوة 15 سجدة في 14 سورة (سورة الحج بها سجدتان)، وعمود «السجدات» يبيّن عددها في كل سورة.'],
-        ['كم مرة ذُكر اسم النبي موسى عليه السلام؟', 'وردَ اسم «موسى» 136 مرة في 34 سورة، وهو أكثر الأنبياء ذكرًا بالاسم في القرآن الكريم.'],
-        ['كم عدد آيات وكلمات وحروف القرآن؟', 'عدد الآيات 6236 آية، وتظهر إجماليات الكلمات والحروف وغيرها في البطاقات أسفل الجدول وتتفاعل مع البحث والتصفية.'],
-        ['كيف أبحث في البيانات؟', 'صندوق البحث يبحث في جميع حقول القاعدة (الأسماء، الأنبياء، الأسماء الحسنى، الأرقام، الألوان، الحيوانات، الكلمات وغيرها). ويوجد زر × لمسح البحث، وتُمسح الكلمة تلقائيًا عند تحديث الصفحة.'],
-        ['كيف أفرز وأصفّي الجدول؟', 'انقر عنوان أي عمود لترتيبه تصاعديًا/تنازليًا، واضغط أيقونة ▼ بجانب العنوان لاختيار قيمة محددة للتصفية.'],
-        ['كيف أتحكم بالأعمدة وترتيبها؟', 'من «الإعدادات» يمكنك إظهار/إخفاء الأعمدة، وسحب المقبض ⋮⋮ لإعادة ترتيبها (يعمل باللمس والماوس)، وكل ذلك يُحفظ تلقائيًا.'],
-        ['ما هي «البيانات الإضافية» (مصحف ١٤٤١)؟', 'أعمدة إحصائية إضافية مثل الأجزاء والأحزاب والصفحات والأسطر وعلامات التشكيل (فتحات/ضمات/كسرات/مدود...)، تُفعَّل من قسم «بيانات إضافية» في الإعدادات.'],
-        ['كيف أغيّر حجم الخط والمظهر؟', 'من الإعدادات: منزلق حجم الخط (من 10 حتى 20) يؤثر في كامل الجدول، إضافةً إلى الوضع الليلي وكثافة الجدول. وزر 🌙/☀️ يبدّل الثيم بسرعة.'],
-        ['كيف تعمل المسابقة؟', 'ثلاثة مستويات (مبتدئ/متوسط/متقدم) مع اختيار عدد الأسئلة، وكل الأسئلة تُولَّد من قاعدة البيانات نفسها فتكون دقيقة ومتجددة، مع نقاط وتشجيع وحفظ أفضل نتيجة.'],
-        ['ماذا تعرض صفحة الإحصائيات؟', '20 رسمًا بيانيًا تغطي معظم الأعمدة، مع زر لتبديل اتجاه الترتيب (الأكثر/الأقل) لعرض القيم العليا أو الدنيا في كل الرسوم.'],
-        ['كيف أصدّر البيانات؟', 'استخدم زرّي «Excel» و«CSV» في الأعلى لتنزيل كامل البيانات بصيغة جدول جاهزة للاستخدام.'],
-        ['هل المفضلة وتفضيلاتي محفوظة؟', 'نعم، السور المفضلة وكل إعداداتك (الثيم، الأعمدة، ترتيبها، حجم الخط...) تُحفظ في متصفحك تلقائيًا (LocalStorage).'],
-        ['هل يعمل الموقع دون إنترنت؟', 'نعم، التطبيق يدعم تقنية PWA؛ بعد أول زيارة يمكن تثبيته على الجهاز واستخدامه دون اتصال.'],
-        ['ما مصدر الكود وهل يمكنني المساهمة؟', 'المشروع مفتوح المصدر على GitHub، ويمكنك فتح Issue أو إرسال Pull Request للمساهمة في تطويره.'],
-        ['من أعدّ هذا المشروع؟', 'إعداد وتطوير: م/ عامر الحلحلي.'],
-    ];
-
-    function renderFaq() {
-        document.getElementById('faqList').innerHTML = FAQ.map(([q, a]) => `
-            <div class="faq-item">
-                <div class="faq-q"><span><i class="fa-solid fa-circle-question q-icon"></i> ${q}</span><i class="fa-solid fa-chevron-down chev"></i></div>
-                <div class="faq-a">${a}</div>
-            </div>`).join('');
-        document.querySelectorAll('.faq-q').forEach(q =>
-            q.addEventListener('click', () => q.parentElement.classList.toggle('open')));
-    }
-
-    async function renderInfo() {
-        try {
-            const res = await fetch('quran-data.json');
-            const d = await res.json();
-            const surahs = Array.isArray(d.surahs) ? d.surahs
-                : d.data.map(r => Object.fromEntries(d.columns.map((c, i) => [c, r[i]])));
-            const sum = k => surahs.reduce((a, s) => a + (typeof s[k] === 'number' ? s[k] : 0), 0);
-            const cards = [
-                ['fa-book-quran', surahs.length, 'سورة'],
-                ['fa-kaaba', surahs.filter(s => s.type === 'مكية').length, 'مكية'],
-                ['fa-moon', surahs.filter(s => s.type === 'مدنية').length, 'مدنية'],
-                ['fa-list-ol', sum('verses').toLocaleString('en-US'), 'آية'],
-                ['fa-font', sum('words').toLocaleString('en-US'), 'كلمة'],
-                ['fa-person-praying', sum('sajdahs'), 'سجدة'],
-            ];
-            document.getElementById('quickInfo').innerHTML = cards.map(([i, n, l]) =>
-                `<div class="stat-card"><div class="stat-icon"><i class="fa-solid ${i}"></i></div><div class="stat-number">${n}</div><div class="stat-label">${l}</div></div>`).join('');
-        } catch (e) {
-            document.getElementById('quickInfo').style.display = 'none';
-        }
-    }
-
-    renderFaq();
-    renderInfo();
-    </script>
 </body>
 </html>

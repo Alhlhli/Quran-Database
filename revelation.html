@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="استعراض سور القرآن الكريم الـ114 مرتبةً وفق ترتيب النزول مع مقارنة المكي والمدني">
+    <meta name="color-scheme" content="light dark">
+    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system';document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
+    <meta name="theme-color" content="#2c3e50">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>ترتيب النزول — قاعدة بيانات القرآن الكريم</title>
+
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <script src="data-bundle.js" defer></script>
+    <script src="core.js" defer></script>
+    <script src="revelation.js" defer></script>
+</head>
+<body data-page="revelation">
+    <a href="#main-content" class="skip-link visually-hidden">تجاوز إلى المحتوى الرئيسي</a>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="header-top">
+                    <button type="button" class="nav-burger" id="navBurger" aria-label="قائمة الصفحات" aria-expanded="false" aria-controls="mainNav"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                    <div class="header-title">
+                        <h1><i class="fa-solid fa-timeline" aria-hidden="true"></i> ترتيب النزول</h1>
+                        <p class="subtitle">تسلسل نزول السور (1 ← 114) ومقارنة خصائص المكي والمدني</p>
+                    </div>
+                    <div class="header-tools">
+                        <button type="button" class="btn btn-toggle" id="btnThemePage" aria-label="تبديل السمة الفاتحة والغامقة"><i class="fa-solid fa-moon" aria-hidden="true"></i> <span class="btn-text">غامق</span></button>
+                    </div>
+                </div>
+                <nav class="header-links" id="mainNav" aria-label="التنقل الرئيسي"></nav>
+            </div>
+        </header>
+
+        <main id="main-content" class="subpage-wrap" tabindex="-1">
+            <section class="statistics" id="revSummary" aria-label="إحصاءات المكي والمدني"></section>
+
+            <div class="subpage-toolbar">
+                <div class="pill-tabs" id="revTabs">
+                    <button type="button" class="pill-tab active" data-type="all">الكل (114)</button>
+                    <button type="button" class="pill-tab" data-type="مكية">مكية (86)</button>
+                    <button type="button" class="pill-tab" data-type="مدنية">مدنية (28)</button>
+                </div>
+                <button type="button" class="pill-tab" id="revDirBtn"><i class="fa-solid fa-arrow-down-1-9" aria-hidden="true"></i> <span id="revDirLabel">الأول نزولًا ← الأخير</span></button>
+                <div class="search-wrap">
+                    <label for="revSearch" class="visually-hidden">ابحث عن سورة</label>
+                    <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+                    <input type="search" class="search-box" id="revSearch" placeholder="ابحث باسم السورة..." autocomplete="off">
+                </div>
+            </div>
+
+            <div class="cards-grid" id="revGrid"></div>
+        </main>
+    </div>
+</body>
+</html>

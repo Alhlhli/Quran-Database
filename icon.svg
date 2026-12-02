@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="قاعدة بيانات القرآن الكريم">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3c72"/>
+      <stop offset="100%" stop-color="#2c3e50"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffd700"/>
+      <stop offset="100%" stop-color="#f39c12"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <path d="M256 96c-64 44-96 86-96 132v40h192v-40c0-46-32-88-96-132z" fill="url(#gold)"/>
+  <rect x="132" y="268" width="248" height="128" rx="14" fill="#ffffff" fill-opacity="0.95"/>
+  <path d="M256 268v128M168 308h60M168 340h60M284 308h60M284 340h60" stroke="#1e3c72" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="256" cy="76" r="14" fill="url(#gold)"/>
+</svg>

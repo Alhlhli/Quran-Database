@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="مقارنة تفاعلية شاملة بين سور القرآن الكريم في جميع الحقول الإحصائية والموضوعية">
+    <meta name="color-scheme" content="light dark">
+    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system';document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
+    <meta name="theme-color" content="#2c3e50">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>مقارنة السور — قاعدة بيانات القرآن الكريم</title>
+
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <script src="vendor/chart.umd.min.js" defer></script>
+    <script src="data-bundle.js" defer></script>
+    <script src="core.js" defer></script>
+    <script src="compare.js" defer></script>
+</head>
+<body data-page="compare">
+    <a href="#main-content" class="skip-link visually-hidden">تجاوز إلى المحتوى الرئيسي</a>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="header-top">
+                    <button type="button" class="nav-burger" id="navBurger" aria-label="قائمة الصفحات" aria-expanded="false" aria-controls="mainNav"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                    <div class="header-title">
+                        <h1><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> مقارنة السور</h1>
+                        <p class="subtitle">رواية حفص عن عاصم · قارن بين سورتين أو ثلاث في 48 حقلًا</p>
+                    </div>
+                    <div class="header-tools">
+                        <button type="button" class="btn btn-toggle" id="btnThemePage" aria-label="تبديل السمة الفاتحة والغامقة"><i class="fa-solid fa-moon" aria-hidden="true"></i> <span class="btn-text">غامق</span></button>
+                    </div>
+                </div>
+                <nav class="header-links" id="mainNav" aria-label="التنقل الرئيسي"></nav>
+            </div>
+        </header>
+
+        <main id="main-content" class="subpage-wrap" tabindex="-1">
+            <div class="subpage-toolbar">
+                <div class="compare-controls">
+                    <div class="compare-select-box">
+                        <label for="cmpSurah1">السورة الأولى</label>
+                        <select class="select-input" id="cmpSurah1"></select>
+                    </div>
+                    <div class="compare-select-box">
+                        <label for="cmpSurah2">السورة الثانية</label>
+                        <select class="select-input" id="cmpSurah2"></select>
+                    </div>
+                    <div class="compare-select-box">
+                        <label for="cmpSurah3">سورة ثالثة (اختياري)</label>
+                        <select class="select-input" id="cmpSurah3"></select>
+                    </div>
+                </div>
+                <div class="pill-tabs" aria-label="مقارنات مقترحة">
+                    <button type="button" class="pill-tab" data-preset="1,2"><i class="fa-solid fa-bolt" aria-hidden="true"></i> الفاتحة والبقرة</button>
+                    <button type="button" class="pill-tab" data-preset="17,18">الإسراء والكهف</button>
+                    <button type="button" class="pill-tab" data-preset="112,113,114">المعوذات والإخلاص</button>
+                    <button type="button" class="pill-tab" id="cmpSwap"><i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i> تبديل</button>
+                    <button type="button" class="pill-tab" id="cmpDiffOnly"><i class="fa-solid fa-highlighter" aria-hidden="true"></i> المختلف فقط</button>
+                    <button type="button" class="pill-tab" id="cmpRowsBtn" aria-expanded="false" aria-controls="cmpRowsPanel"><i class="fa-solid fa-eye" aria-hidden="true"></i> الصفوف (<span id="cmpVisibleCount">48/48</span>)</button>
+                    <button type="button" class="pill-tab" id="cmpShowAllQuick" hidden><i class="fa-solid fa-eye" aria-hidden="true"></i> إظهار المخفي (<span id="cmpHiddenCount">0</span>)</button>
+                    <button type="button" class="pill-tab" id="cmpPrint"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                </div>
+                <div class="compare-rows-panel" id="cmpRowsPanel" hidden>
+                    <div class="compare-rows-head">
+                        <span>اختر الصفوف الظاهرة في المقارنة (أو اضغط <i class="fa-solid fa-eye-slash" aria-hidden="true"></i> بجانب أي صف لإخفائه):</span>
+                        <button type="button" class="pill-tab" id="cmpShowAllRows">إظهار الكل</button>
+                    </div>
+                    <div class="compare-rows-grid" id="cmpRowsGrid"></div>
+                </div>
+            </div>
+
+            <div class="chart-card" id="cmpChartCard">
+                <div class="chart-head">
+                    <h3><i class="fa-solid fa-chart-column" aria-hidden="true"></i> مقارنة عددية (الآيات والكلمات والحروف وذكر «الله»)</h3>
+                </div>
+                <div class="chart-box"><canvas id="cmpChart"></canvas></div>
+            </div>
+
+            <div class="compare-table-wrap">
+                <table class="compare-table" id="cmpTable">
+                    <thead id="cmpHead"></thead>
+                    <tbody id="cmpBody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div id="printArea" class="print-only" aria-hidden="true"></div>
+</body>
+</html>
