@@ -1727,3 +1727,60 @@ dialog::backdrop {
     }
     #printArea .row-hide-btn { display: none !important; }
 }
+
+/* سجل محاولات المسابقة — يحافظ على الهوية البصرية الحالية */
+.quiz-history-panel {
+    margin: 24px 0 8px;
+    padding: 18px;
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    background: var(--bg-surface);
+}
+.quiz-history-heading,
+.quiz-history-item,
+.quiz-history-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.quiz-history-heading h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text-main);
+}
+.quiz-history-summary {
+    margin: 9px 0 12px;
+    color: var(--text-muted);
+    font-size: .88rem;
+    line-height: 1.7;
+}
+.quiz-history-list { display: grid; gap: 8px; }
+.quiz-history-item {
+    padding: 10px 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    background: var(--bg-surface-alt);
+}
+.quiz-history-main { align-items: flex-start; flex-direction: column; gap: 3px; }
+.quiz-history-main strong { font-size: .9rem; color: var(--text-main); }
+.quiz-history-main small { color: var(--text-muted); font-size: .78rem; }
+.quiz-history-score { color: var(--color-accent); font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+    .quiz-history-panel { padding: 13px; }
+    .quiz-history-item { padding: 9px; }
+}
+
+
+/* Phase 2 — quiz categories and timed mode */
+.quiz-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 14px}
+.quiz-setting{display:flex;flex-direction:column;gap:7px;min-width:0}
+.quiz-setting label{font-weight:700;color:var(--text-main);font-size:.9rem}
+.quiz-setting .select-input{width:100%;min-width:0}
+.quiz-timer{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;margin:14px 0;padding:11px 14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-soft,#f7f8f8)}
+.quiz-timer span{color:var(--text-muted);font-size:.88rem}
+.quiz-timer strong{font-size:1.25rem;color:var(--color-accent);font-variant-numeric:tabular-nums}
+.timer-track{grid-column:1/-1;height:7px;background:var(--border-color);border-radius:99px;overflow:hidden}
+.timer-track>div{height:100%;width:100%;background:var(--color-accent);border-radius:99px;transition:width .25s linear}
+.quiz-timer.urgent strong{color:#c0392b}.quiz-timer.urgent .timer-track>div{background:#c0392b}
+@media(max-width:650px){.quiz-settings-grid{grid-template-columns:1fr}.quiz-settings-grid{gap:10px}}

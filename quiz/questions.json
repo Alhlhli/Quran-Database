@@ -41,247 +41,297 @@
     {
       "level": "مبتدئ",
       "gen": "type",
-      "prompt": "ما نوع سورة {name}؟"
+      "prompt": "ما نوع سورة {name}؟",
+      "category": "surah"
     },
     {
       "level": "مبتدئ",
       "gen": "field",
       "field": "verses",
-      "prompt": "كم عدد آيات سورة {name}؟"
+      "prompt": "كم عدد آيات سورة {name}؟",
+      "category": "surah"
     },
     {
       "level": "مبتدئ",
       "gen": "field",
       "field": "number",
-      "prompt": "ما رقم سورة {name} في المصحف؟"
+      "prompt": "ما رقم سورة {name} في المصحف؟",
+      "category": "surah"
     },
     {
       "level": "مبتدئ",
       "gen": "field",
       "field": "sajdahs",
-      "prompt": "كم سجدة تلاوة في سورة {name}؟"
+      "prompt": "كم سجدة تلاوة في سورة {name}؟",
+      "category": "surah"
     },
     {
       "level": "مبتدئ",
       "gen": "nextInMushaf",
-      "prompt": "ما السورة التي تأتي بعد سورة {name} في ترتيب المصحف؟"
+      "prompt": "ما السورة التي تأتي بعد سورة {name} في ترتيب المصحف؟",
+      "category": "surah"
     },
     {
       "level": "مبتدئ",
       "gen": "disconnected",
-      "prompt": "ما الحروف المقطعة التي تبدأ بها سورة {name}؟"
+      "prompt": "ما الحروف المقطعة التي تبدأ بها سورة {name}؟",
+      "category": "surah"
     },
     {
       "level": "مبتدئ",
       "gen": "textField",
       "field": "firstWord",
-      "prompt": "ما أول كلمة في سورة {name} وفق بيانات المصحف؟"
+      "prompt": "ما أول كلمة في سورة {name} وفق بيانات المصحف؟",
+      "category": "language"
     },
     {
       "level": "مبتدئ",
       "gen": "textField",
       "field": "lastWord",
-      "prompt": "ما آخر كلمة في سورة {name} وفق بيانات المصحف؟"
+      "prompt": "ما آخر كلمة في سورة {name} وفق بيانات المصحف؟",
+      "category": "language"
     },
     {
       "level": "مبتدئ",
       "gen": "hasSajdah",
-      "prompt": "أيّ السور الآتية تحتوي على سجدة تلاوة؟"
+      "prompt": "أيّ السور الآتية تحتوي على سجدة تلاوة؟",
+      "category": "surah"
     },
     {
       "level": "مبتدئ",
       "gen": "freqItem",
       "field": "mostFrequentWord",
-      "prompt": "أي كلمة من الآتي تُعد من الكلمات الأكثر تكراراً في سورة {name}؟"
+      "prompt": "أي كلمة من الآتي تُعد من الكلمات الأكثر تكراراً في سورة {name}؟",
+      "category": "language"
     },
     {
       "level": "مبتدئ",
       "gen": "itemIn",
       "field": "animals",
-      "prompt": "أيّ الحيوانات الآتية ورد ذكره في سورة {name}؟"
+      "prompt": "أيّ الحيوانات الآتية ورد ذكره في سورة {name}؟",
+      "category": "topics"
     },
     {
       "level": "مبتدئ",
       "gen": "itemIn",
       "field": "colors",
-      "prompt": "أيّ الألوان الآتية ورد في سورة {name}؟"
+      "prompt": "أيّ الألوان الآتية ورد في سورة {name}؟",
+      "category": "topics"
     },
     {
       "level": "مبتدئ",
       "gen": "field",
       "field": "juzCount",
-      "prompt": "كم جزءاً تشمل سورة {name} بحسب بيانات المصحف؟"
+      "prompt": "كم جزءاً تشمل سورة {name} بحسب بيانات المصحف؟",
+      "category": "surah"
     },
     {
       "level": "مبتدئ",
       "gen": "field",
       "field": "pageCount",
-      "prompt": "كم صفحة تشغل سورة {name} في إحصاءات مصحف المدينة؟"
+      "prompt": "كم صفحة تشغل سورة {name} في إحصاءات مصحف المدينة؟",
+      "category": "surah"
     },
     {
       "level": "متوسط",
       "gen": "field",
       "field": "words",
-      "prompt": "كم عدد كلمات سورة {name} وفق قاعدة البيانات؟"
+      "prompt": "كم عدد كلمات سورة {name} وفق قاعدة البيانات؟",
+      "category": "statistics"
     },
     {
       "level": "متوسط",
       "gen": "field",
       "field": "letters",
-      "prompt": "كم عدد حروف سورة {name} وفق قاعدة البيانات؟"
+      "prompt": "كم عدد حروف سورة {name} وفق قاعدة البيانات؟",
+      "category": "statistics"
     },
     {
       "level": "متوسط",
       "gen": "field",
       "field": "revelationOrder",
-      "prompt": "ما ترتيب نزول سورة {name}؟"
+      "prompt": "ما ترتيب نزول سورة {name}؟",
+      "category": "revelation"
     },
     {
       "level": "متوسط",
       "gen": "nextInRevelation",
-      "prompt": "ما السورة التالية لسورة {name} في ترتيب النزول؟"
+      "prompt": "ما السورة التالية لسورة {name} في ترتيب النزول؟",
+      "category": "revelation"
     },
     {
       "level": "متوسط",
       "gen": "prophetIn",
-      "prompt": "أيّ الأنبياء ورد اسمه صراحةً في سورة {name}؟"
+      "prompt": "أيّ الأنبياء ورد اسمه صراحةً في سورة {name}؟",
+      "category": "prophets"
     },
     {
       "level": "متوسط",
       "gen": "prophetWhere",
-      "prompt": "في أي سورة ورد اسم النبي {prophet}؟"
+      "prompt": "في أي سورة ورد اسم النبي {prophet}؟",
+      "category": "prophets"
     },
     {
       "level": "متوسط",
       "gen": "itemWhere",
       "field": "animals",
-      "prompt": "في أي سورة ورد ذكر «{item}»؟"
+      "prompt": "في أي سورة ورد ذكر «{item}»؟",
+      "category": "topics"
     },
     {
       "level": "متوسط",
       "gen": "itemWhere",
       "field": "colors",
-      "prompt": "في أي سورة ورد ذكر اللون «{item}»؟"
+      "prompt": "في أي سورة ورد ذكر اللون «{item}»؟",
+      "category": "topics"
     },
     {
       "level": "متوسط",
       "gen": "itemIn",
       "field": "allahNames",
-      "prompt": "أيّ الأسماء الآتية ورد ذكره في سورة {name}؟"
+      "prompt": "أيّ الأسماء الآتية ورد ذكره في سورة {name}؟",
+      "category": "topics"
     },
     {
       "level": "متوسط",
       "gen": "freqItem",
       "field": "mostFrequentLetter",
-      "prompt": "ما الحرف الذي تذكره بيانات التكرار ضمن الأكثر وروداً في سورة {name}؟"
+      "prompt": "ما الحرف الذي تذكره بيانات التكرار ضمن الأكثر وروداً في سورة {name}؟",
+      "category": "language"
     },
     {
       "level": "متوسط",
       "gen": "whichByField",
       "field": "verses",
-      "prompt": "أي سورة عدد آياتها {value} آية؟"
+      "prompt": "أي سورة عدد آياتها {value} آية؟",
+      "category": "surah"
     },
     {
       "level": "متوسط",
       "gen": "surahByDisconnected",
-      "prompt": "أي سورة تبدأ بالحروف المقطعة «{letters}»؟"
+      "prompt": "أي سورة تبدأ بالحروف المقطعة «{letters}»؟",
+      "category": "surah"
     },
     {
       "level": "متوسط",
       "gen": "phraseSurah",
       "field": "startPhrase1",
-      "prompt": "في أي سورة وردت العبارة «{phrase}» في بدايتها؟"
+      "prompt": "في أي سورة تكررت «{phrase}» في أوائل آياتها؟",
+      "category": "language"
     },
     {
       "level": "متوسط",
       "gen": "phraseSurah",
       "field": "endPhrase1",
-      "prompt": "في أي سورة وردت العبارة «{phrase}» في خاتمتها؟"
+      "prompt": "في أي سورة تكررت «{phrase}» في خواتيم آياتها؟",
+      "category": "language"
     },
     {
       "level": "متقدم",
       "gen": "extreme",
       "field": "verses",
       "mode": "max",
-      "prompt": "أي السور الآتية هي الأكثر في عدد الآيات؟"
+      "prompt": "أي السور الآتية هي الأكثر في عدد الآيات؟",
+      "category": "surah"
     },
     {
       "level": "متقدم",
       "gen": "extreme",
       "field": "words",
       "mode": "max",
-      "prompt": "أي السور الآتية هي الأكثر في عدد الكلمات؟"
+      "prompt": "أي السور الآتية هي الأكثر في عدد الكلمات؟",
+      "category": "statistics"
     },
     {
       "level": "متقدم",
       "gen": "extreme",
       "field": "letters",
       "mode": "min",
-      "prompt": "أي السور الآتية هي الأقل في عدد الحروف؟"
+      "prompt": "أي السور الآتية هي الأقل في عدد الحروف؟",
+      "category": "statistics"
     },
     {
       "level": "متقدم",
       "gen": "mostProphet",
-      "prompt": "من النبي الذي ورد اسمه صراحةً في أكبر عدد من السور بحسب قاعدة البيانات؟"
+      "prompt": "من النبي الذي ورد اسمه صراحةً في أكبر عدد من السور بحسب قاعدة البيانات؟",
+      "category": "prophets"
     },
     {
       "level": "متقدم",
       "gen": "notProphetIn",
-      "prompt": "أيّ الأنبياء الآتية أسماؤهم لم ترد صراحةً في سورة {name}؟"
+      "prompt": "أيّ الأنبياء الآتية أسماؤهم لم ترد صراحةً في سورة {name}؟",
+      "category": "prophets"
     },
     {
       "level": "متقدم",
       "gen": "prophetsPair",
-      "prompt": "في أي سورة اجتمع ذكر النبيين {p1} و{p2}؟"
+      "prompt": "في أي سورة اجتمع ذكر النبيين {p1} و{p2}؟",
+      "category": "prophets"
     },
     {
       "level": "متقدم",
       "gen": "whichByField",
       "field": "letters",
-      "prompt": "أي سورة عدد حروفها {value} حرفاً؟"
+      "prompt": "أي سورة عدد حروفها {value} حرفاً؟",
+      "category": "statistics"
     },
     {
       "level": "متقدم",
       "gen": "whichByField",
       "field": "words",
-      "prompt": "أي سورة عدد كلماتها {value} كلمة؟"
+      "prompt": "أي سورة عدد كلماتها {value} كلمة؟",
+      "category": "statistics"
     },
     {
       "level": "متقدم",
       "gen": "itemWhere",
       "field": "numbers",
-      "prompt": "في أي سورة ورد العدد «{item}»؟"
+      "prompt": "في أي سورة ورد العدد «{item}»؟",
+      "category": "topics"
     },
     {
       "level": "متقدم",
       "gen": "itemWhere",
       "field": "allahNames",
-      "prompt": "في أي سورة ورد اسم الله «{item}» ضمن الأسماء المسجلة؟"
+      "prompt": "في أي سورة ورد اسم الله «{item}» ضمن الأسماء المسجلة؟",
+      "category": "topics"
     },
     {
       "level": "متقدم",
       "gen": "field",
       "field": "allah",
-      "prompt": "كم مرة ورد لفظ الجلالة «الله» في سورة {name} وفق بيانات القاعدة؟"
+      "prompt": "كم مرة ورد لفظ الجلالة «الله» في سورة {name} وفق بيانات القاعدة؟",
+      "category": "statistics"
     },
     {
       "level": "متقدم",
       "gen": "field",
       "field": "dotCount",
-      "prompt": "كم عدد النقاط في سورة {name} وفق إحصاءات مصحف المدينة؟"
+      "prompt": "كم عدد النقاط في سورة {name} وفق إحصاءات مصحف المدينة؟",
+      "category": "statistics"
     },
     {
       "level": "متقدم",
       "gen": "field",
       "field": "lineCount",
-      "prompt": "كم سطراً تشغل سورة {name} في إحصاءات مصحف المدينة؟"
+      "prompt": "كم سطراً تشغل سورة {name} في إحصاءات مصحف المدينة؟",
+      "category": "statistics"
     },
     {
       "level": "متقدم",
       "gen": "extreme",
       "field": "sajdahs",
       "mode": "max",
-      "prompt": "أي السور الآتية تضم أكبر عدد من سجدات التلاوة؟"
+      "prompt": "أي السور الآتية تضم أكبر عدد من سجدات التلاوة؟",
+      "category": "surah"
     }
-  ]
+  ],
+  "categories": {
+    "surah": "السور وترتيب المصحف",
+    "statistics": "الإحصاءات والأعداد",
+    "prophets": "الأنبياء والقصص",
+    "language": "المفردات والعبارات",
+    "topics": "الموضوعات القرآنية",
+    "revelation": "الوحي وترتيب النزول"
+  }
 }

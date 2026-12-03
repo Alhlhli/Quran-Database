@@ -58,14 +58,26 @@
                     </button>
                 </div>
 
+                <div class="quiz-settings-grid" aria-label="إعدادات المسابقة">
+                    <div class="quiz-setting"><label for="amountSelect">عدد الأسئلة:</label><select class="select-input" id="amountSelect"></select></div>
+                    <div class="quiz-setting"><label for="categorySelect">مجال الأسئلة:</label><select class="select-input" id="categorySelect"><option value="all">جميع المجالات</option></select></div>
+                    <div class="quiz-setting"><label for="modeSelect">نمط المسابقة:</label><select class="select-input" id="modeSelect"><option value="classic">مسابقة عادية</option><option value="timed">تحدي الوقت (15 ثانية للسؤال)</option></select></div>
+                </div>
                 <div class="start-row">
-                    <label for="amountSelect">عدد الأسئلة:</label>
-                    <select class="select-input" id="amountSelect"></select>
                     <button type="button" class="btn btn-primary" id="startBtn"><i class="fa-solid fa-play" aria-hidden="true"></i> ابدأ المسابقة</button>
                     <button type="button" class="btn-mini" id="muteBtn" style="flex:0 0 auto;" aria-pressed="false"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> <span>الصوت مفعّل</span></button>
                 </div>
 
                 <div class="best-scores" id="bestScores"></div>
+
+                <section class="quiz-history-panel" aria-labelledby="quizHistoryTitle">
+                    <div class="quiz-history-heading">
+                        <h3 id="quizHistoryTitle"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> سجل محاولاتك</h3>
+                        <span id="quizHistoryCount" class="best-chip">0 محاولة</span>
+                    </div>
+                    <p id="quizHistorySummary" class="quiz-history-summary">ستظهر نتائجك هنا بعد إكمال أول مسابقة.</p>
+                    <div id="quizHistoryList" class="quiz-history-list" aria-live="polite"></div>
+                </section>
             </section>
 
             <!-- شاشة السؤال -->
@@ -77,6 +89,7 @@
                         <span class="q-score" id="qScore"></span>
                     </div>
                     <div class="q-bar-track" aria-hidden="true"><div class="q-bar" id="qBar"></div></div>
+                    <div class="quiz-timer" id="quizTimer" hidden aria-live="off"><span><i class="fa-regular fa-clock" aria-hidden="true"></i> الوقت المتبقي</span><strong id="timerValue">15</strong><div class="timer-track"><div id="timerBar"></div></div></div>
                     <h2 class="q-text" id="qText"></h2>
                     <div class="q-options" id="qOptions"></div>
                     <div class="q-feedback" id="qFeedback" role="status"></div>

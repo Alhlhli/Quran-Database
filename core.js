@@ -21,6 +21,7 @@
         FAVORITES: 'quranFavorites',
         STATS_PREFS: 'quranStatsPrefs',
         QUIZ_BEST: 'quranQuizBest',
+        QUIZ_HISTORY: 'quranQuizHistory',
         QUIZ_MUTE: 'quranQuizMute',
         TUTORIAL: 'quranTutorialSeen',
         COMPARE_HIDDEN: 'quranCompareHidden',

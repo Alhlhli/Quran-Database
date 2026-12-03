@@ -23,6 +23,10 @@
         level: 'مبتدئ',
         answered: false,
         muted: false,
+        mode: 'classic',
+        category: 'all',
+        timerId: null,
+        timeLeft: 15,
     };
 
     const rand = n => Math.floor(Math.random() * n);
@@ -462,8 +466,9 @@
         },
     };
 
-    function buildQuiz(level, count) {
-        const templates = (Q.config?.questions || []).filter(q => q.level === level);
+    function buildQuiz(level, count, category = 'all') {
+        const templates = (Q.config?.questions || []).filter(q => q.level === level &&
+            (category === 'all' || q.category === category));
         if (!templates.length) return [];
         const out = [];
         let guard = 0;
@@ -474,7 +479,13 @@
             const gen = GEN[t.gen];
             if (!gen) continue;
             const q = gen(t);
-            if (!q || !Array.isArray(q.options) || q.options.length < 2) continue;
+            if (!q || typeof q.text !== 'string' || !q.text.trim() ||
+                typeof q.answer !== 'string' && typeof q.answer !== 'number' ||
+                !Array.isArray(q.options) || q.options.length < 2 || q.options.length > 4) continue;
+            q.options = q.options.map(value => String(value).trim());
+            if (q.options.some(value => !value) || new Set(q.options).size !== q.options.length) continue;
+            q.answer = String(q.answer);
+            if (!q.options.includes(q.answer)) continue;
             const key = q.text + '|' + q.answer;
             if (seen.has(key)) continue;
             seen.add(key);
@@ -499,10 +510,15 @@
 
     function startQuiz() {
         const count = +$('amountSelect').value || 10;
-        Q.quiz = buildQuiz(Q.level, count);
+        Q.mode = $('modeSelect')?.value || 'classic';
+        Q.category = $('categorySelect')?.value || 'all';
+        Q.quiz = buildQuiz(Q.level, count, Q.category);
         if (!Q.quiz.length) {
             C.toast('تعذّر توليد الأسئلة لهذه الجولة');
             return;
+        }
+        if (Q.quiz.length < count) {
+            C.toast(`تم إعداد ${Q.quiz.length} سؤالاً فقط من أصل ${count} بسبب تنوع البيانات المتاح`);
         }
         Q.history = [];
         Q.index = 0;
@@ -515,6 +531,36 @@
         renderQuestion();
     }
 
+    const QUESTION_TIME = 15;
+    function stopQuestionTimer() {
+        if (Q.timerId) { clearInterval(Q.timerId); Q.timerId = null; }
+    }
+    function startQuestionTimer() {
+        stopQuestionTimer();
+        const panel = $('quizTimer');
+        if (!panel) return;
+        panel.hidden = Q.mode !== 'timed';
+        if (Q.mode !== 'timed') return;
+        Q.timeLeft = QUESTION_TIME;
+        const value = $('timerValue');
+        const bar = $('timerBar');
+        const update = () => {
+            value.textContent = String(Q.timeLeft);
+            bar.style.width = `${(Q.timeLeft / QUESTION_TIME) * 100}%`;
+            panel.classList.toggle('urgent', Q.timeLeft <= 5);
+        };
+        update();
+        Q.timerId = setInterval(() => {
+            if (Q.answered) { stopQuestionTimer(); return; }
+            Q.timeLeft--;
+            update();
+            if (Q.timeLeft <= 0) {
+                stopQuestionTimer();
+                answer(null, null, Q.quiz[Q.index], true);
+            }
+        }, 1000);
+    }
+
     function renderQuestion() {
         const q = Q.quiz[Q.index];
         Q.answered = false;
@@ -523,6 +569,7 @@
         $('qBar').style.width = ((Q.index / Q.quiz.length) * 100) + '%';
         $('qLevelTag').textContent = Q.level;
         $('qText').textContent = q.text;
+        startQuestionTimer();
 
         const fb = $('qFeedback');
         fb.className = 'q-feedback';
@@ -540,12 +587,13 @@
         ));
     }
 
-    function answer(btn, opt, q) {
+    function answer(btn, opt, q, timedOut = false) {
         if (Q.answered) return;
         Q.answered = true;
+        stopQuestionTimer();
         const pts = Q.config.points[Q.level];
-        const isCorrect = opt === q.answer;
-        Q.history.push({ q, chosen: opt, isCorrect });
+        const isCorrect = !timedOut && opt === q.answer;
+        Q.history.push({ q, chosen: timedOut ? 'انتهى الوقت' : opt, isCorrect, timedOut });
 
         for (const b of document.querySelectorAll('.q-option')) {
             b.disabled = true;
@@ -553,7 +601,10 @@
         }
 
         const fb = $('qFeedback');
-        if (isCorrect) {
+        if (timedOut) {
+            fb.className = 'q-feedback bad';
+            fb.replaceChildren(C.iconEl('fa-clock'), ' انتهى الوقت! الإجابة الصحيحة: ', C.el('strong', { text: q.answer }), ` — ${q.explanation}`);
+        } else if (isCorrect) {
             Q.score += pts;
             Q.correct++;
             fb.className = 'q-feedback ok';
@@ -562,7 +613,7 @@
                 ' ',
                 `إجابة صحيحة! +${pts} نقطة — ${q.explanation}`
             );
-        } else {
+        } else if (!timedOut) {
             btn.classList.add('wrong');
             fb.className = 'q-feedback bad';
             fb.replaceChildren(
@@ -653,6 +704,77 @@
         ));
     }
 
+    const HISTORY_LIMIT = 30;
+
+    function readAttemptHistory() {
+        try {
+            const raw = JSON.parse(C.safeStorageGet(C.STORAGE_KEYS.QUIZ_HISTORY) || '[]');
+            if (!Array.isArray(raw)) return [];
+            return raw.filter(item => item && typeof item === 'object' &&
+                ['مبتدئ', 'متوسط', 'متقدم'].includes(item.level) &&
+                Number.isInteger(item.total) && item.total > 0 &&
+                Number.isInteger(item.correct) && item.correct >= 0 && item.correct <= item.total &&
+                Number.isFinite(item.score) && item.score >= 0 &&
+                Number.isFinite(item.percentage) && item.percentage >= 0 && item.percentage <= 100 &&
+                Number.isFinite(item.timestamp))
+                .slice(0, HISTORY_LIMIT);
+        } catch (_) { return []; }
+    }
+
+    function recordAttempt(result) {
+        if (!result || !['مبتدئ', 'متوسط', 'متقدم'].includes(result.level)) return false;
+        const total = Number(result.total);
+        const correct = Number(result.correct);
+        const score = Number(result.score);
+        if (!Number.isInteger(total) || total < 1 || !Number.isInteger(correct) || correct < 0 || correct > total || !Number.isFinite(score) || score < 0) return false;
+        const attempts = readAttemptHistory();
+        attempts.unshift({
+            mode: result.mode === 'timed' ? 'timed' : 'classic',
+            category: typeof result.category === 'string' ? result.category : 'all',
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            timestamp: Date.now(),
+            level: result.level,
+            total,
+            correct,
+            score,
+            percentage: Math.round((correct / total) * 100),
+        });
+        return C.safeStorageSet(C.STORAGE_KEYS.QUIZ_HISTORY, JSON.stringify(attempts.slice(0, HISTORY_LIMIT)));
+    }
+
+    function saveAttempt() {
+        recordAttempt({ level: Q.level, total: Q.quiz.length, correct: Q.correct, score: Q.score, mode: Q.mode, category: Q.category });
+        renderAttemptHistory();
+    }
+
+    function renderAttemptHistory() {
+        const list = $('quizHistoryList');
+        if (!list) return;
+        const attempts = readAttemptHistory();
+        const count = $('quizHistoryCount');
+        const summary = $('quizHistorySummary');
+        if (count) count.textContent = `${attempts.length} محاولة`;
+        if (!attempts.length) {
+            if (summary) summary.textContent = 'ستظهر نتائجك هنا بعد إكمال أول مسابقة.';
+            list.replaceChildren();
+            return;
+        }
+        const average = Math.round(attempts.reduce((sum, item) => sum + item.percentage, 0) / attempts.length);
+        const best = Math.max(...attempts.map(item => item.percentage));
+        if (summary) summary.textContent = `متوسط أدائك ${average}% · أفضل نسبة ${best}% · آخر ${attempts.length} محاولة محفوظة على هذا الجهاز.`;
+        list.replaceChildren(...attempts.slice(0, 5).map(item => {
+            const date = new Date(item.timestamp);
+            const dateText = Number.isNaN(date.getTime()) ? 'تاريخ غير معروف' : date.toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' });
+            return C.el('div', { className: 'quiz-history-item' },
+                C.el('div', { className: 'quiz-history-main' },
+                    C.el('strong', { text: `${item.level} · ${item.correct}/${item.total} صحيحة${item.mode === 'timed' ? ' · تحدي الوقت' : ''}` }),
+                    C.el('small', { text: dateText })
+                ),
+                C.el('span', { className: 'quiz-history-score', text: `${item.percentage}%` })
+            );
+        }));
+    }
+
     function renderBestScores() {
         let best = {};
         try { best = JSON.parse(C.safeStorageGet(C.STORAGE_KEYS.QUIZ_BEST) || '{}'); } catch (_) {}
@@ -693,6 +815,7 @@
         const review = $('quizReview');
         review.hidden = true;
         renderReview();
+        saveAttempt();
 
         const card = $('resultCard');
         const win = pct >= 50;
@@ -708,6 +831,18 @@
         $('startScreen').hidden = false;
     }
 
+    function updateCategoryOptions() {
+        const select = $('categorySelect');
+        if (!select || !Q.config) return;
+        const current = select.value || 'all';
+        const available = new Set(Q.config.questions.filter(t => t.level === Q.level).map(t => t.category));
+        select.replaceChildren(
+            C.el('option', { value: 'all', text: 'جميع المجالات' }),
+            ...Object.entries(Q.config.categories || {}).filter(([key]) => available.has(key)).map(([key, label]) => C.el('option', { value: key, text: label }))
+        );
+        select.value = available.has(current) ? current : 'all';
+    }
+
     function bindLevelButtons() {
         const cards = [...document.querySelectorAll('.level-card')];
         for (const card of cards) {
@@ -719,6 +854,7 @@
                 card.classList.add('selected');
                 card.setAttribute('aria-checked', 'true');
                 Q.level = card.dataset.level;
+                updateCategoryOptions();
             });
         }
     }
@@ -744,6 +880,7 @@
             sel.value = '10';
 
             renderBestScores();
+            renderAttemptHistory();
             bindLevelButtons();
 
             $('startBtn').addEventListener('click', startQuiz);
@@ -776,5 +913,9 @@
         GEN,
         buildDerived,
         buildQuiz,
+        readAttemptHistory,
+        recordAttempt,
+        startQuestionTimer,
+        stopQuestionTimer,
     };
 }));
