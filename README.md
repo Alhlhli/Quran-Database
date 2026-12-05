@@ -2,7 +2,7 @@
 
 # 🕌 قاعدة بيانات القرآن الكريم الشاملة 
 
-alhlhli.github.io/Quran-Database/
+[alhlhli.github.io/Quran-Database/](https://alhlhli.github.io/Quran-Database)
 
 
 ### Quran Database — تطبيق ويب تفاعلي لاستعراض بيانات سور القرآن الكريم الـ114
