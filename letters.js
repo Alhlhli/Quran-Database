@@ -12,10 +12,7 @@
     'use strict';
 
     const { el, formatNumber, pageHref } = C;
-    const ARABIC_ALPHABET = [
-        'ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص',
-        'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي'
-    ];
+    const { ARABIC_ALPHABET } = C;
     let SURAHS = [];
     let selectedLetter = 'ف';
 
@@ -48,14 +45,14 @@
         document.getElementById('missingBadge').textContent = `خالية من «${selectedLetter}»: ${matches.length} سورة`;
         const box = document.getElementById('missingSurahsList');
         if (!matches.length) {
-            box.replaceChildren(el('span', { className: 'setting-hint', text: `لا توجد سورة خالية من حرف «${selectedLetter}» — ورد في جميع السور الـ114.` }));
+            box.replaceChildren(el('span', { className: 'setting-hint', text: `لا تسجّل القوائم المتاحة غياب حرف «${selectedLetter}» عن أي سورة.` }));
             return;
         }
         box.replaceChildren(...matches.map(s =>
             el('a', {
                 className: 'chip-link',
-                href: pageHref('index.html', { q: s.name }),
-                text: `${s.number}. ${s.name} (${s.uniqueLetters}/28)`,
+                href: pageHref('methodology.html#alphabetAudit', { s: s.number }),
+                text: `${s.number}. ${s.name} (${s.uniqueLetters ?? C.PLACEHOLDER}/28)`,
             })
         ));
     }
@@ -78,7 +75,7 @@
     }
 
     function renderIncompleteSurahs() {
-        const inc = SURAHS.filter(s => s.uniqueLetters < 28)
+        const inc = SURAHS.filter(s => s.uniqueLetters != null && s.uniqueLetters < 28)
             .sort((a, b) => a.uniqueLetters - b.uniqueLetters || a.number - b.number);
         document.getElementById('incompleteBadge').textContent = `${inc.length} سورة`;
         document.getElementById('incompleteGrid').replaceChildren(...inc.map(s => {
@@ -99,7 +96,7 @@
                             renderMissingResult();
                         },
                     })),
-                    el('a', { className: 'chip-link active', href: pageHref('index.html', { q: s.name }), text: 'تفاصيل' })
+                    el('a', { className: 'chip-link active', href: pageHref('methodology.html#alphabetAudit', { s: s.number }), text: 'تفاصيل' })
                 )
             );
         }));

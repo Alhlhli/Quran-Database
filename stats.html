@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="رسوم بيانية تفاعلية شاملة لإحصائيات سور القرآن الكريم الـ114">
     <meta name="color-scheme" content="light dark">
-    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system';document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
+    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system',_p=['desert','morning','emerald','night'].includes(_t)?_t:'';if(_p){document.documentElement.setAttribute('data-palette',_p);_t=_p==='night'?'dark':'light';}document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
     <meta name="theme-color" content="#2c3e50">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>إحصائيات القرآن الكريم — رسوم بيانية</title>

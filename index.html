@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="قاعدة بيانات شاملة للقرآن الكريم — 114 سورة وفق رواية حفص عن عاصم مع إحصائيات مفصّلة وتصدير ومسابقات">
     <meta name="color-scheme" content="light dark">
-    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system';document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
+    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system',_p=['desert','morning','emerald','night'].includes(_t)?_t:'';if(_p){document.documentElement.setAttribute('data-palette',_p);_t=_p==='night'?'dark':'light';}document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
     <meta name="theme-color" content="#2c3e50">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>قاعدة بيانات القرآن الكريم الشاملة — 114 سورة</title>
@@ -16,6 +16,8 @@
     <script src="vendor/exceljs.min.js" defer></script>
     <script src="data-bundle.js" defer></script>
     <script src="core.js" defer></script>
+    <script src="mushaf-locations.js" defer></script>
+    <script src="mushaf-links.js" defer></script>
     <script src="app.js" defer></script>
 </head>
 <body class="table-page" data-page="index">
@@ -78,6 +80,7 @@
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-moon" aria-hidden="true"></i></div><div class="stat-number" id="statMadani">0</div><div class="stat-label">المدنية</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-list-ol" aria-hidden="true"></i></div><div class="stat-number" id="statVerses">0</div><div class="stat-label">إجمالي الآيات</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-font" aria-hidden="true"></i></div><div class="stat-number" id="statWords">0</div><div class="stat-label">إجمالي الكلمات</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-mosque" aria-hidden="true"></i></div><div class="stat-number" id="statAllah">0</div><div class="stat-label">ذكر «الله»</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-person-praying" aria-hidden="true"></i></div><div class="stat-number" id="statSajdahs">0</div><div class="stat-label">السجدات</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-spell-check" aria-hidden="true"></i></div><div class="stat-number" id="statLetters">0</div><div class="stat-label">إجمالي الحروف</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></div><div class="stat-number" id="statPages">0</div><div class="stat-label">الصفحات (١٤٤١)</div></div>
@@ -103,6 +106,10 @@
                         <option value="system">تلقائي (حسب النظام)</option>
                         <option value="light">فاتح</option>
                         <option value="dark">داكن</option>
+                        <option value="desert">البيج الصحراوي الدافئ</option>
+                        <option value="morning">الأزرق الصباحي الفاتح</option>
+                        <option value="emerald">الزمردي</option>
+                        <option value="night">الأزرق الليلي</option>
                     </select>
                 </div>
                 <div class="setting-row">
@@ -159,6 +166,21 @@
             </div>
 
             <div class="settings-section">
+                <h2><i class="fa-solid fa-book-quran" aria-hidden="true"></i> المصحف</h2>
+                <div class="setting-row">
+                    <label for="setMushafLayout">عرض الصفحات</label>
+                    <select class="select-input" id="setMushafLayout"><option value="auto">حسب حجم الشاشة</option><option value="single">صفحة واحدة دائمًا</option></select>
+                </div>
+                <div class="setting-row">
+                    <label for="setMushafScale">حجم صفحة المصحف</label>
+                    <select class="select-input" id="setMushafScale"><option value="80">80%</option><option value="90">90%</option><option value="100">100%</option><option value="110">110%</option><option value="120">120%</option></select>
+                </div>
+                <div class="setting-row">
+                    <label for="setMushafLinks">روابط الشواهد داخل الأعمدة</label>
+                    <span class="switch"><input type="checkbox" id="setMushafLinks"><span class="slider"></span></span>
+                </div>
+            </div>
+            <div class="settings-section">
                 <h2><i class="fa-solid fa-table-columns" aria-hidden="true"></i> الأعمدة الأساسية الظاهرة</h2>
                 <p class="setting-hint">اختر الأعمدة الأساسية — واسحب <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i> لإعادة الترتيب</p>
                 <div class="columns-list" id="columnsList"></div>
@@ -190,7 +212,7 @@
             <div class="settings-footer">
                 <div><i class="fa-solid fa-user-pen" aria-hidden="true"></i> إعداد وتطوير: <strong>م/ عامر الحلحلي</strong></div>
                 <div id="settingsMeta" class="setting-hint" style="margin-top:6px;margin-bottom:0;"></div>
-                <a class="wa-link" href="https://wa.me/966504667646?text=%D9%84%D8%AF%D9%8A%20%D8%A7%D9%82%D8%AA%D8%B1%D8%A7%D8%AD%20%D8%A3%D9%88%20%D8%AA%D8%B5%D8%AD%D9%8A%D8%AD%20%D9%81%D9%8A%20%D9%82%D8%A7%D8%B9%D8%AF%D8%A9%20%D8%A8%D9%8A%D8%A7%D9%86%D8%A7%D8%AA%20%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> اقتراح أو تصحيح عبر واتساب</a>
+                <a class="telegram-link" href="https://t.me/alhlhli" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-telegram" aria-hidden="true"></i> اقتراح أو تصحيح عبر تيلجرام</a>
             </div>
         </div>
     </dialog>
@@ -212,12 +234,14 @@
         <div class="onboarding-card">
             <button type="button" class="drawer-close onboarding-skip" id="tutorialSkip" aria-label="تخطي الجولة" autofocus>&times;</button>
             <div class="onboarding-icon" aria-hidden="true"><i class="fa-solid fa-book-quran"></i></div>
-            <h1 id="tutTitle">مرحبًا بك 👋</h1>
-            <p id="tutBody">تعرّف بسرعة على كيفية استخدام قاعدة بيانات القرآن الكريم.</p>
-            <div class="onboarding-dots" id="tutDots" aria-hidden="true"></div>
+            <p class="onboarding-progress" id="tutProgress"></p>
+            <h1 id="tutTitle" tabindex="-1">الجولة التعليمية</h1>
+            <p id="tutBody"></p>
+            <div id="tutDemo" class="onboarding-demo"></div>
+            <nav class="onboarding-dots" id="tutDots" aria-label="خطوات الجولة"></nav>
             <div class="onboarding-actions">
                 <button type="button" class="btn-mini" id="tutPrev">السابق</button>
-                <button type="button" class="btn-mini" id="tutFinish"><i class="fa-solid fa-xmark" aria-hidden="true"></i> إنهاء</button>
+                <button type="button" class="btn-mini" id="tutFinish"><i class="fa-solid fa-xmark" aria-hidden="true"></i> تخطي الجولة</button>
                 <button type="button" class="btn btn-primary" id="tutNext">التالي</button>
             </div>
             <p class="onboarding-hint"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> اسحب يمينًا/يسارًا أو استخدم الأسهم للتنقل</p>

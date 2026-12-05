@@ -49,7 +49,7 @@
     function freqDistribution(surahs, key, limit = uiState.limit, dir = uiState.dir) {
         const counts = {};
         for (const s of surahs) {
-            for (const item of C.parseFreqItems(s[key])) {
+            for (const item of C.getColumnTokens(s, C.COLUMN_BY_KEY[key])) {
                 counts[item] = (counts[item] || 0) + 1;
             }
         }
@@ -147,7 +147,7 @@
             ctx.textBaseline = 'middle';
             meta.data.forEach((bar, i) => {
                 const raw = data.datasets[0].data[i];
-                const txt = typeof raw === 'number' ? raw.toLocaleString('en-US') : String(raw);
+                const txt = data.datasets[0].formatValue(raw);
                 ctx.fillText(txt, bar.x + 6, bar.y);
             });
             ctx.restore();
@@ -160,10 +160,11 @@
             ['fa-book-quran', C.formatNumber(surahs.length), 'إجمالي السور'],
             ['fa-kaaba', C.formatNumber(surahs.filter(s => s.type === 'مكية').length), 'المكية'],
             ['fa-moon', C.formatNumber(surahs.filter(s => s.type === 'مدنية').length), 'المدنية'],
-            ['fa-list-ol', C.formatNumber(sum('verses')), 'الآيات'],
+            ['fa-list-ol', surahs.some(s => s.verses == null) ? 'الإجمالي غير مكتمل' : C.formatNumber(sum('verses')), 'الآيات'],
             ['fa-font', C.formatNumber(sum('words')), 'الكلمات'],
-            ['fa-mosque', C.formatNumber(sum('allah')), 'ذكر «الله»'],
-            ['fa-person-praying', C.formatNumber(sum('sajdahs')), 'السجدات'],
+            ['fa-spell-check', surahs.some(s => s.letters == null) ? 'الإجمالي غير مكتمل' : C.formatNumber(sum('letters')), 'الحروف'],
+            ['fa-mosque', surahs.some(s => s.allah == null) ? 'الإجمالي غير مكتمل' : C.formatNumber(sum('allah')), 'ذكر «الله»'],
+            ['fa-person-praying', surahs.some(s => s.sajdahs == null) ? 'الإجمالي غير مكتمل' : C.formatNumber(sum('sajdahs')), 'السجدات'],
         ];
         C.renderStatCards(document.getElementById('summaryCards'), cards);
     }
@@ -202,6 +203,7 @@
                 datasets: [{
                     label,
                     data,
+                    formatValue: ['كلمة/آية', 'حرف/آية'].includes(label) ? value => value.toFixed(2) : C.formatNumber,
                     backgroundColor: colors,
                     borderRadius: type === 'bar' ? 6 : 0,
                     borderWidth: type === 'doughnut' ? 2 : 0,
@@ -218,6 +220,10 @@
                     legend: { display: type === 'doughnut', position: 'bottom', labels: { color: textColor } },
                     tooltip: {
                         callbacks: {
+                            label(context) {
+                                if (['كلمة/آية', 'حرف/آية'].includes(context.dataset.label)) return context.dataset.formatValue(context.raw) + ' ' + context.dataset.label;
+                                return undefined;
+                            },
                             title(items) {
                                 const idx = items[0]?.dataIndex ?? 0;
                                 return fullLabels[idx] || items[0]?.label || '';
@@ -236,10 +242,6 @@
 
     function bar(title, icon, entries, label, desc = '') {
         drawChart(addChartCard(title, icon, desc), 'bar', entries, label, PALETTE);
-    }
-
-    function doughnut(title, icon, entries, colors, desc = '') {
-        drawChart(addChartCard(title, icon, desc), 'doughnut', entries, '', colors || PALETTE);
     }
 
     function renderAllCharts(surahs) {
@@ -263,27 +265,21 @@
         const hasExtra = surahs.some(s => typeof s.pageCount === 'number');
         const numEntries = key => topNumeric(surahs, key, N, uiState.dir, uiState.mergeTied);
 
-        /* ===== المجموعة ١: نظرة عامة ===== */
-        const makki = surahs.filter(s => s.type === 'مكية').length;
-        doughnut('توزيع السور (مكية / مدنية)', 'fa-kaaba',
-            [['مكية', makki], ['مدنية', surahs.length - makki]], ['#3498db', '#27ae60']);
-        const saj = {};
-        for (const s of surahs) {
-            const k = (s.sajdahs || 0) + ' سجدة';
-            saj[k] = (saj[k] || 0) + 1;
-        }
-        doughnut('توزيع السجدات على السور', 'fa-person-praying', Object.entries(saj));
-
         /* ===== المجموعة ٢: أعلى/أدنى السور بمعيار رقمي ===== */
         bar(`${LONG} ${N} سور (بعدد الآيات)`, 'fa-list-ol', numEntries('verses'), 'آية');
+        bar(`${M} ${N} سور (مقدار السورة بالأجزاء)`, 'fa-layer-group', numEntries('juzCount'), 'جزء');
         bar(`${M} ${N} سور (بعدد الكلمات)`, 'fa-font', numEntries('words'), 'كلمة');
         bar(`${M} ${N} سور (بعدد الحروف)`, 'fa-spell-check', numEntries('letters'), 'حرف');
+        bar('الحروف المختلفة في نهايات الآيات', 'fa-fingerprint',
+            freqDistribution(surahs, 'uniqueEndLetters', N), 'عدد السور',
+            'سور بلا بيانات: ' +
+            surahs.filter(s => s.uniqueEndLetters == null).length);
         bar(`${M} ${N} سور (بالحروف الفريدة)`, 'fa-fingerprint', numEntries('uniqueLetters'), 'حرف فريد');
         bar(`${TOP} ${N} سور (متوسط الكلمات بالآية)`, 'fa-percent', numEntries('avgWords'), 'كلمة/آية');
         bar(`${M} ${N} سور ذكرًا للفظ «الله»`, 'fa-mosque', numEntries('allah'), 'مرة');
         bar(`${M} ${N} سور (ترتيب النزول)`, 'fa-arrow-down-1-9', numEntries('revelationOrder'), 'الترتيب');
+        bar(`${TOP} ${N} سور (متوسط الحروف بالآية)`, 'fa-ruler-horizontal', numEntries('avgLetters'), 'حرف/آية');
         if (hasExtra) {
-            bar(`${TOP} ${N} سور (متوسط الحروف بالآية)`, 'fa-ruler-horizontal', numEntries('avgLetters'), 'حرف/آية');
             bar(`${M} ${N} سور (بعدد الصفحات)`, 'fa-file-lines', numEntries('pageCount'), 'صفحة');
             bar(`${M} ${N} سور (بعدد الأسطر)`, 'fa-align-justify', numEntries('lineCount'), 'سطر');
             bar(`${M} ${N} سور (بعلامات الوقف)`, 'fa-circle-stop', numEntries('stopMarks'), 'علامة');
@@ -294,40 +290,86 @@
         }
 
         /* ===== المجموعة ٣: أكثر المذكورات في السور ===== */
-        bar(`${M} الأنبياء ذكرًا (${N})`, 'fa-users', topMulti(surahs, 'prophets', N, false), 'عدد السور');
-        bar(`${M} الأسماء الحسنى ذكرًا (${N})`, 'fa-star-and-crescent', topMulti(surahs, 'allahNames', N, false), 'عدد السور');
-        bar(`${M} الألوان ذكرًا (${N})`, 'fa-palette', topMulti(surahs, 'colors', N, true), 'عدد السور');
-        bar(`${M} الحيوانات ذكرًا (${N})`, 'fa-dove', topMulti(surahs, 'animals', N, false), 'عدد السور');
-        bar(`${M} الأرقام ذكرًا (${N})`, 'fa-calculator', topMulti(surahs, 'numbers', N, true), 'عدد السور');
+        bar(`${M} الأنبياء ذكرًا (${N})`, 'fa-users', freqDistribution(surahs, 'prophets', N), 'عدد السور',
+            'سور بلا اسم مسجّل: ' + surahs.filter(s => s.prophets === C.PLACEHOLDER).length +
+            '، وسور بلا بيانات: ' + surahs.filter(s => s.prophets == null).length);
+        bar(`${M} الأسماء الحسنى ذكرًا (${N})`, 'fa-star-and-crescent', freqDistribution(surahs, 'allahNames', N), 'عدد السور',
+            'سور بلا اسم مسجّل: ' + surahs.filter(s => s.allahNames === C.PLACEHOLDER).length +
+            '، وسور بلا بيانات: ' + surahs.filter(s => s.allahNames == null).length);
+        bar(`${M} الألوان ذكرًا (${N})`, 'fa-palette', freqDistribution(surahs, 'colors', N), 'عدد السور',
+            'سور بلا لون مسجّل: ' + surahs.filter(s => s.colors === C.PLACEHOLDER).length +
+            '، وسور بلا بيانات: ' + surahs.filter(s => s.colors == null).length);
+        bar(`${M} الحيوانات ذكرًا (${N})`, 'fa-dove', freqDistribution(surahs, 'animals', N), 'عدد السور',
+            'سور بلا أسماء حيوانات: ' + surahs.filter(s => s.animals === C.PLACEHOLDER).length +
+            '، وسور بلا بيانات: ' + surahs.filter(s => s.animals == null).length);
+        bar(`${M} الأرقام ذكرًا (${N})`, 'fa-calculator', freqDistribution(surahs, 'numbers', N), 'عدد السور',
+            'سور بلا عدد مسجّل: ' + surahs.filter(s => s.numbers === C.PLACEHOLDER).length +
+            '، وسور بلا بيانات: ' + surahs.filter(s => s.numbers == null).length);
 
         /* ===== المجموعة ٤: تحليل الحروف والكلمات ===== */
         bar(
             uiState.mergeHamim ? 'الحروف المقطعة (مع ضم «حم عسق» إلى «حم»)' : 'الحروف المقطعة (مفصّلة)',
             'fa-puzzle-piece',
-            disconnectedSorted(surahs, Math.max(N, 16), uiState.mergeHamim),
+            disconnectedSorted(surahs, 114, uiState.mergeHamim).sort((a, b) => dirCmp(a[1], b[1])).slice(0, N),
             'عدد السور',
-            uiState.mergeHamim ? 'تُجمع سور الحواميم الـ7 (ومنها سورة الشورى «حم عسق») في خانة واحدة.' : 'كل فاتحة سورة في خانة مستقلة مرتبة بعدد أحرفها ثم هجائيًا.'
+            'سور بلا حروف مقطعة: ' + surahs.filter(s => s.disconnectedLetters === 'لا').length +
+                '، وسور بياناتها غائبة: ' + surahs.filter(s => s.disconnectedLetters == null).length
         );
+        for (const key of ['firstWord', 'lastWord']) {
+            const column = C.COLUMN_BY_KEY[key];
+            const counts = new Map();
+            let missing = 0;
+            for (const surah of surahs) {
+                const word = surah[key];
+                if (word == null) missing++;
+                else counts.set(word, (counts.get(word) || 0) + 1);
+            }
+            const ranked = [...counts].sort((a, b) =>
+                dirCmp(a[1], b[1], uiState.dir) || a[0].localeCompare(b[0], 'ar'));
+            bar(column.label + ' في السورة', column.icon, ranked.slice(0, N), 'عدد السور',
+                'عدد السور التي تغيب عنها الكلمة: ' + missing);
+        }
         bar(
             'أكثر الكلمات تكرارًا داخل السور (توزيع السور)',
             'fa-chart-simple',
             freqDistribution(surahs, 'mostFrequentWord', N),
             'عدد السور',
-            'عدد السور التي كانت فيها كل كلمة هي الكلمة الأكثر دورانًا داخل السورة.'
+            'سور بلا بيانات: ' +
+                surahs.filter(s => s.mostFrequentWord == null).length
+        );
+        bar(
+            'أكثر الحروف تكرارًا داخل السور (توزيع السور)', 'fa-a',
+            freqDistribution(surahs, 'mostFrequentLetter', N), 'عدد السور',
+            'سور بلا بيانات: ' +
+                surahs.filter(s => s.mostFrequentLetter == null).length
         );
         bar(
             'حروف نهايات الآيات الأكثر شيوعًا في السور',
             'fa-flag-checkered',
             freqDistribution(surahs, 'mostCommonEndLetter', N),
             'عدد السور',
-            'عدد السور التي يغلب هذا الحرف على خواتيم آياتها (فواصل الآيات).'
+            'سور بلا بيانات: ' +
+                surahs.filter(s => s.mostCommonEndLetter == null).length
         );
+        for (const [key, title] of [['startPhrase1', 'أكثر العبارات في بدايات الآيات'], ['endPhrase1', 'أكثر العبارات في خواتيم الآيات']]) {
+            const column = C.COLUMN_BY_KEY[key];
+            bar(title, column.icon, freqDistribution(surahs, key, N), 'عدد السور',
+                'سور بلا بيانات: ' +
+                surahs.filter(s => s[key] == null).length);
+        }
+        for (const [key, title] of [['longestWord', 'أطول الكلمات في السور'], ['shortestWord', 'أقصر الكلمات في السور']]) {
+            const column = C.COLUMN_BY_KEY[key];
+            bar(title, column.icon, freqDistribution(surahs, key, N), 'عدد السور',
+                'سور بلا بيانات: ' +
+                surahs.filter(s => s[key] == null).length);
+        }
         bar(
             'كلمات نهايات الآيات الأكثر شيوعًا في السور',
             'fa-flag',
             freqDistribution(surahs, 'mostCommonLastWord', N),
             'عدد السور',
-            'عدد السور التي كانت فيها كل كلمة هي الأكثر ورودًا في نهاية الآيات.'
+            'سور بلا بيانات: ' +
+                surahs.filter(s => s.mostCommonLastWord == null).length
         );
 
         /* ===== المجموعة ٥: توزيع التشكيل ===== */

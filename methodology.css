@@ -1,0 +1,44 @@
+body[data-page="methodology"] main {
+    max-width: 78rem;
+    margin: 1.5rem auto;
+    color: var(--text-main);
+}
+.guide-tools, .guide-card, .guide-charts {
+    padding: clamp(1rem, 2vw, 1.6rem);
+    border: 1px solid var(--border-soft);
+    border-radius: 1rem;
+    background: var(--bg-surface);
+}
+.guide-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .8rem;
+    margin-bottom: 1rem;
+}
+.guide-tools label { font-weight: bold; }
+.guide-tools input {
+    flex: 1 1 15rem;
+    min-width: 0;
+    padding: .65rem .9rem;
+    font: inherit;
+    color: inherit;
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-soft);
+    border-radius: .55rem;
+}
+.guide-tools [role="status"] { color: var(--text-muted); }
+.guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem;
+}
+.guide-card h2, .guide-charts h2 { margin: 0; font-size: 1.15rem; }
+.guide-card h2 { display: flex; align-items: center; gap: .65rem; }
+.guide-card h2 i {
+    padding: .6rem;
+    background: var(--bg-surface-alt);
+    border-radius: .6rem;
+}
+.guide-card p, .guide-charts p { margin: .7rem 0 0; line-height: 1.95; }
+.guide-charts { margin-top: 1rem; border-inline-start: .3rem solid var(--text-muted); }

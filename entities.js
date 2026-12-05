@@ -38,7 +38,13 @@
 
     function renderGrid() {
         const query = normalizeArabic(document.getElementById('entSearch').value.trim());
-        const items = indexEntities(SURAHS, activeField).filter(it => !query || normalizeArabic(it.name).includes(query));
+        const items = indexEntities(SURAHS, activeField)
+            .filter(it => !query || normalizeArabic(it.name).includes(query))
+            .map(item => {
+                const counts = item.surahs.map(s => MushafLinks.occurrences(s.number, activeField, item.name));
+                return { ...item, counts, occurrences: counts.reduce((sum, n) => sum + n, 0) };
+            })
+            .sort((a, b) => b.occurrences - a.occurrences || b.count - a.count || a.name.localeCompare(b.name, 'ar'));
         document.getElementById('entSummary').textContent = `${items.length} عنصرًا`;
 
         const col = COLUMN_BY_KEY[activeField];
@@ -55,15 +61,15 @@
                     el('a', {
                         className: 'data-card-badge',
                         href: pageHref('index.html', { q: item.name }),
-                        text: `${item.count} سورة`,
+                        text: item.occurrences + ' موضع · ' + item.count + ' سورة',
                         title: 'عرض في الجدول الرئيسي',
                     })
                 ),
                 el('div', { className: 'chip-list' },
-                    ...item.surahs.map(s => el('a', {
+                    ...item.surahs.map((s, index) => el('a', {
                         className: 'chip-link',
-                        href: pageHref('index.html', { q: s.name }),
-                        text: `${s.number}. ${s.name}`,
+                        href: MushafLinks.href(s.number, activeField, item.name, undefined, undefined, "entities") || pageHref('index.html', { q: s.name }),
+                        text: s.number + '. ' + s.name + ' (' + item.counts[index] + ')',
                     }))
                 )
             )

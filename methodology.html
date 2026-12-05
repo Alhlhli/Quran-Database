@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="طرق العدّ ومعايير الحقول في قاعدة بيانات القرآن الكريم">
+    <meta name="color-scheme" content="light dark">
+    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system',_p=['desert','morning','emerald','night'].includes(_t)?_t:'';if(_p){document.documentElement.setAttribute('data-palette',_p);_t=_p==='night'?'dark':'light';}document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
+    <meta name="theme-color" content="#2c3e50">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>دليل الحقول وطرق العدّ — قاعدة بيانات القرآن الكريم</title>
+
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="methodology.css">
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <script src="core.js" defer></script>
+    <script src="mushaf-locations.js" defer></script>
+    <script src="mushaf-links.js" defer></script>
+    <script src="animal-witnesses.js" defer></script>
+    <script src="color-witnesses.js" defer></script>
+    <script src="number-witnesses.js" defer></script>
+    <script src="prophet-witnesses.js" defer></script>
+    <script src="methodology.js" defer></script>
+</head>
+<body data-page="methodology">
+    <a href="#main-content" class="skip-link visually-hidden">تجاوز إلى المحتوى الرئيسي</a>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="header-top">
+                    <button type="button" class="nav-burger" id="navBurger" aria-label="قائمة الصفحات" aria-expanded="false" aria-controls="mainNav"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                    <div class="header-title">
+                        <h1><i class="fa-solid fa-book" aria-hidden="true"></i> دليل الحقول وطرق العدّ</h1>
+                        <p class="subtitle">رواية حفص عن عاصم · دليل قاعدة بيانات القرآن الكريم</p>
+                    </div>
+                    <div class="header-tools">
+                        <button type="button" class="btn btn-toggle" id="btnThemePage" aria-label="تبديل السمة الفاتحة والغامقة"><i class="fa-solid fa-moon" aria-hidden="true"></i> <span class="btn-text">غامق</span></button>
+                    </div>
+                </div>
+                <nav class="header-links" id="mainNav" aria-label="التنقل الرئيسي"></nav>
+            </div>
+        </header>
+
+        <main id="main-content" tabindex="-1">
+            <div class="guide-tools">
+                <label for="fieldSearch"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> ابحث عن حقل</label>
+                <input id="fieldSearch" type="search" placeholder="اسم الحقل أو كلمة من شرحه">
+                <span id="fieldCount" role="status"></span>
+            </div>
+            <div class="guide-grid" id="fieldMethods"></div>
+            <section class="guide-charts" aria-labelledby="guideReferences">
+                <h2 id="guideReferences">مراجع الترقيم والتفسير</h2>
+                <ul>
+                    <li><a href="mushaf.html">مصحف المدينة برواية حفص</a></li>
+                    <li><a href="https://quran.ksu.edu.sa/tafseer/baghawy/sura22-aya77.html">تفسير البغوي لموضع سجود التلاوة في الحج ٧٧</a></li>
+                    <li><a href="https://quran.ksu.edu.sa/tafseer/tabary/sura55-aya64.html">تفسير الطبري للرحمن ٦٤</a> و<a href="https://quran.ksu.edu.sa/tafseer/tabary/sura87-aya5.html">الأعلى ٥</a></li>
+                </ul>
+            </section>
+            <section class="guide-charts" id="prophetEvidence" aria-labelledby="prophetEvidenceHeading">
+                <h2 id="prophetEvidenceHeading">شواهد أسماء الأنبياء في السور</h2>
+                <p>يعرض هذا القسم شاهدًا واحدًا لكل اسم. يعرض المصحف مواضع تكراره في السورة. ويدخل الاسم المذكور في النَّسب، مثل «بني آدم» إذا ورد الاسم المعتمد نفسه. يُسجَّل يعقوب عند ورود لفظ «يعقوب»، ويظهر «أحمد» في موضعه في سورة الصف. ويُدرج «ذو الكفل» بصيغته المعجمية عند ورود «ذا الكفل».</p>
+                <label for="prophetSurah">اختر السورة</label>
+                <select id="prophetSurah" class="select-input"></select>
+                <p id="prophetVerses" aria-live="polite"></p>
+            </section>
+            <section class="guide-charts" id="numberEvidence" aria-labelledby="numberEvidenceHeading">
+                <h2 id="numberEvidenceHeading">شواهد الأعداد في السور</h2>
+                <label for="numberSurah">اختر السورة</label>
+                <select id="numberSurah" class="select-input"></select>
+                <ul id="numberVerses" aria-live="polite"></ul>
+            </section>
+            <section class="guide-charts" id="colorEvidence" aria-labelledby="colorEvidenceHeading">
+                <h2 id="colorEvidenceHeading">شواهد الألوان في السور</h2>
+                <label for="colorSurah">اختر السورة</label>
+                <select id="colorSurah" class="select-input"></select>
+                <ul id="colorVerses" aria-live="polite"></ul>
+            </section>
+            <section class="guide-charts" id="animalEvidence" aria-labelledby="animalEvidenceHeading">
+                <h2 id="animalEvidenceHeading">شواهد الحيوانات في السور</h2>
+                <label for="animalSurah">اختر السورة</label>
+                <select id="animalSurah" class="select-input"></select>
+                <ul id="animalVerses" aria-live="polite"></ul>
+            </section>
+            <section class="guide-charts" id="boundaryAudit" aria-labelledby="boundaryAuditTitle">
+                <h2 id="boundaryAuditTitle">شواهد بدايات الآيات وخواتيمها</h2>
+                <p>يشمل العد الآيات المرقّمة وفق نص مصحف المدينة المرفق. تُحصى آخر كلمة، وأول وحدتين نصيتين وآخر وحدتين في كل آية. تُحفظ اللواصق مثل الواو، ويُتجاوز التشكيل وعلامات الوقف والسجود. تُستبعد الآية ذات الكلمة الواحدة من عدّ العبارات.</p>
+                <label for="boundarySurah">اختر السورة</label>
+                <select id="boundarySurah" class="select-input"></select>
+                <div id="boundaryVerses" aria-live="polite"></div>
+            </section>
+            <section class="guide-charts" id="wordAudit" aria-labelledby="wordAuditTitle">
+                <h2 id="wordAuditTitle">شواهد تكرار الكلمات وأطوالها</h2>
+                <p>يُحسب تكرار كل كلمة في الآيات المرقّمة، ويُقاس طولها بعدد حروف رسمها الموحَّد. تدخل الحروف المتصلة مثل الواو والباء في الكلمة، وتُستبعد الحركات وعلامات الضبط والوقف. تُعرض جميع الكلمات المتعادلة، ويُفتح كل تكرار على حدة ولو ورد في الآية نفسها.</p>
+                <label for="wordSurah">اختر السورة</label>
+                <select id="wordSurah" class="select-input"></select>
+                <div id="wordVerses" aria-live="polite"></div>
+            </section>
+            <section class="guide-charts" id="letterAudit" aria-labelledby="letterAuditTitle">
+                <h2 id="letterAuditTitle">شواهد أكثر الحروف ورودًا</h2>
+                <p>يُحصى الحرف وفق الرسم المكتوب في الآيات المرقّمة. تُوحَّد ألف الوصل مع الألف، وتبقى الألف المقصورة وصور الهمزة والتاء المربوطة بحسب رسمها. يُحسب رسم الحرف المشدّد مرة واحدة، وتُستبعد الحركات وعلامات الوقف والسجود. وفي الخواتيم يُحسب آخر حرف من آخر كلمة في كل آية.</p>
+                <label for="letterSurah">اختر السورة</label>
+                <select id="letterSurah" class="select-input"></select>
+                <div id="letterVerses" aria-live="polite"></div>
+            </section>
+            <section class="guide-charts" id="alphabetAudit" aria-labelledby="alphabetAuditTitle">
+                <h2 id="alphabetAuditTitle">الحروف الموجودة والغائبة وخواتيم الآيات</h2>
+                <p>تُقارن السورة بأبجدية من ٢٨ حرفًا. تُحسب صور الهمزة والألف المقصورة ضمن الألف، والتاء المربوطة ضمن التاء. يعرض الدليل شاهدًا لكل حرف موجود، وجميع الآيات لكل حرف ختامي. وتُستخرج الحروف الغائبة بمقارنة الأبجدية بقائمة الحروف الموجودة.</p>
+                <label for="alphabetSurah">اختر السورة</label>
+                <select id="alphabetSurah" class="select-input"></select>
+                <div id="alphabetVerses" aria-live="polite"></div>
+            </section>
+            <section class="guide-charts" id="verseLengthAudit" aria-labelledby="verseLengthAuditTitle">
+                <h2 id="verseLengthAuditTitle">أطول الآيات وأقصرها بعدد الكلمات</h2>
+                <p>تُحسب وحدات الكلمات في كل آية مرقّمة حسب تقسيم نص مصحف المدينة المرفق. تدخل الحروف المتصلة في وحدتها، وتُستبعد علامات الآيات والوقف والسجود والبسملة الافتتاحية غير المرقّمة. إذا تطابق نص آيتين، تظهر وصلة لكل رقم آية.</p>
+                <label for="verseLengthSurah">اختر السورة</label>
+                <select id="verseLengthSurah" class="select-input"></select>
+                <div id="verseLengthVerses" aria-live="polite"></div>
+            </section>
+            <section class="guide-charts" aria-labelledby="chartMethods">
+                <h2 id="chartMethods">قراءة رسوم التوزيع</h2>
+                <p>في رسم حروف خواتيم الآيات، يُحسب لكل حرف عدد السور التي ورد فيها في نهاية آية. وفي رسوم الكلمات والحروف والعبارات المتصدّرة، تُحسب السورة مرة لكل قيمة متعادلة فيها. وينطبق ذلك أيضاً على رسمَي أطول الكلمات وأقصرها.</p>
+                <p>في رسم الحروف المقطعة، يجمع خيار الضمّ سور «حم عسق» مع سور «حم». وعند إيقافه تظهر كل صيغة على حدة.</p>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

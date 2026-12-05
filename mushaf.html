@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="مصحف المدينة برواية حفص عن عاصم">
+    <meta name="color-scheme" content="light dark">
+    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system',_p=['desert','morning','emerald','night'].includes(_t)?_t:'';if(_p){document.documentElement.setAttribute('data-palette',_p);_t=_p==='night'?'dark':'light';}document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
+    <meta name="theme-color" content="#2c3e50">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>المصحف الشريف — قاعدة بيانات القرآن الكريم</title>
+
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="mushaf.css">
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <script src="core.js" defer></script>
+    <script src="mushaf-locations.js" defer></script>
+    <script src="mushaf-links.js" defer></script>
+    <script src="mushaf-data.js" defer></script>
+    <script src="mushaf-bismillah.js" defer></script>
+    <script src="mushaf.js" defer></script>
+    <script src="mushaf-search.js" defer></script>
+</head>
+<body data-page="mushaf">
+    <a href="#main-content" class="skip-link visually-hidden">تجاوز إلى المحتوى الرئيسي</a>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="header-top">
+                    <button type="button" class="nav-burger" id="navBurger" aria-label="قائمة الصفحات" aria-expanded="false" aria-controls="mainNav"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                    <div class="header-title">
+                        <h1><i class="fa-solid fa-book" aria-hidden="true"></i> المصحف الشريف</h1>
+                        <p class="subtitle">رواية حفص عن عاصم · مصحف المدينة ١٤٤١هـ</p>
+                    </div>
+                    <div class="header-tools">
+                        <button type="button" class="btn btn-toggle" id="btnThemePage" aria-label="تبديل السمة الفاتحة والغامقة"><i class="fa-solid fa-moon" aria-hidden="true"></i> <span class="btn-text">غامق</span></button>
+                    </div>
+                </div>
+                <nav class="header-links" id="mainNav" aria-label="التنقل الرئيسي"></nav>
+            </div>
+        </header>
+
+        <main id="main-content" tabindex="-1">
+            <div class="mushaf-controls">
+                <button id="previousPage" class="btn-mini" type="button">السابق</button>
+                <label for="pageNumber">الصفحة</label>
+                <input id="pageNumber" class="select-input" type="number" min="1" max="604" value="1">
+                <button id="nextPage" class="btn-mini" type="button">التالي</button>
+                <label for="readerSurah">السورة</label>
+                <select id="readerSurah" class="select-input"></select>
+                <button id="openMushafSearch" class="btn-mini" type="button" aria-haspopup="dialog">بحث في المصحف</button>
+                <a class="btn-mini" id="readerSettings" href="index.html#settings">الإعدادات</a>
+            </div>
+            <dialog id="mushafSearch" aria-labelledby="mushafSearchTitle">
+                <form id="mushafSearchForm">
+                    <h2 id="mushafSearchTitle">بحث في المصحف</h2>
+                    <label for="mushafQuery">كلمة أو عبارة أو رقم موضع مثل ٢:٢٥٥</label>
+                    <input id="mushafQuery" class="select-input" type="search" required autofocus>
+                    <button class="btn-mini" type="submit">بحث</button>
+                    <button class="btn-mini" id="closeMushafSearch" type="button">إغلاق</button>
+                </form>
+                <p id="mushafSearchStatus" role="status"></p>
+                <ol id="mushafSearchResults"></ol>
+            </dialog>
+            <div class="reader-location-panel" id="readerLocations" hidden>
+                <nav id="readerSteps" aria-label="التنقّل بين المواضع"></nav>
+                <nav id="readerTargets" aria-label="مواضع الشاهد في السورة"></nav>
+            </div>
+            <p id="readerStatus" role="status"></p>
+            <p id="readerLetter" class="reader-letter" hidden></p>
+            <article id="mushafPage" aria-label="صفحة المصحف" tabindex="-1"></article>
+        </main>
+    </div>
+</body>
+</html>

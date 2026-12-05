@@ -58,6 +58,7 @@
                     el('span', { className: 'chip-link', text: `المصحف: ${s.number}` }),
                     el('span', { className: 'chip-link', text: `${formatNumber(s.verses)} آية` }),
                     el('span', { className: 'chip-link', text: `${formatNumber(s.words)} كلمة` }),
+                    el('a', { className: 'chip-link', href: pageHref('mushaf.html', { s: s.number }), text: 'قراءة السورة' }),
                     el('a', { className: 'chip-link active', href: pageHref('index.html', { q: s.name }), text: 'عرض بالجدول' })
                 )
             )

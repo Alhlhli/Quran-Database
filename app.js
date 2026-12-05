@@ -56,7 +56,9 @@
                 if (col && col.multiValue) {
                     const tokens = C.getColumnTokens(s, col);
                     if (target === PLACEHOLDER) {
-                        if (tokens.length > 0) return false;
+                        if (tokens.length > 0 || (col.emptyListLabel && col.emptyListLabel !== PLACEHOLDER && s[key] === PLACEHOLDER)) return false;
+                    } else if (col.emptyListLabel && target === col.emptyListLabel) {
+                        if (s[key] !== PLACEHOLDER) return false;
                     } else if (!tokens.includes(target)) {
                         return false;
                     }
@@ -83,7 +85,12 @@
     function sortData(list, sort = state.sort) {
         if (!sort || !sort.key) return list;
         const { key, asc } = sort;
-        return [...list].sort((x, y) => compareValues(x[key], y[key], asc));
+        return [...list].sort((x, y) => {
+            if (['verses', 'words', 'letters', 'sajdahs', 'allah', 'disconnectedLetters', 'firstWord', 'lastWord', 'mostFrequentWord', 'mostFrequentLetter', 'mostCommonEndLetter', 'mostCommonLastWord', 'startPhrase1', 'endPhrase1', 'longestWord', 'shortestWord', 'longestVerse', 'shortestVerse', 'avgWords', 'avgLetters', 'uniqueLetters', 'missingLetters', 'uniqueEndLetters', 'prophets', 'allahNames', 'numbers', 'colors', 'animals', 'juzCount'].includes(key) && (x[key] == null || y[key] == null)) {
+                return Number(x[key] == null) - Number(y[key] == null);
+            }
+            return compareValues(x[key], y[key], asc);
+        });
     }
 
     function parseDefaultSort(val) {
@@ -97,6 +104,7 @@
             surah.id,
             ...cols.map(c => {
                 const v = surah[c.key];
+                if (['verses', 'words', 'letters', 'sajdahs', 'allah', 'disconnectedLetters', 'firstWord', 'lastWord', 'mostFrequentWord', 'mostFrequentLetter', 'mostCommonEndLetter', 'mostCommonLastWord', 'startPhrase1', 'endPhrase1', 'longestWord', 'shortestWord', 'longestVerse', 'shortestVerse', 'avgWords', 'avgLetters', 'uniqueLetters', 'missingLetters', 'uniqueEndLetters', 'prophets', 'allahNames', 'numbers', 'colors', 'animals', 'juzCount'].includes(c.key) && v == null) return null;
                 return (c.type === 'num' && typeof v === 'number') ? v : cellText(surah, c);
             }),
         ];
@@ -180,7 +188,7 @@
         for (const col of visibleColumns()) {
             const isSorted = state.sort.key === col.key;
             const th = el('th', {
-                scope: 'col',
+                scope: 'col', dataset: { field: col.key },
                 className: [
                     col.key === 'name' ? 'col-name' : '',
                     col.key === 'longestVerse' ? 'th-longest' : '',
@@ -255,7 +263,7 @@
             return el('td', { className: 'surah-name col-name' }, btn);
         }
 
-        const td = el('td', { className: classes.join(' ') || null, text });
+        const td = el('td', { className: classes.join(' ') || null }, ...MushafLinks.cell(surah, col, text, state.settings.mushafLinks));
         if (col.verse || (col.type === 'text' && text.length > 18)) td.title = text;
         return td;
     }
@@ -366,7 +374,7 @@
         }
         for (const [key, val] of Object.entries(state.columnFilters)) {
             const colLabel = COLUMN_BY_KEY[key]?.label || key;
-            const displayVal = (key === 'disconnectedLetters' && val === 'لا') ? '0 (لا)' : val;
+            const displayVal = val;
             chips.push(el('span', { className: 'filter-chip' },
                 `${colLabel}: ${displayVal}`,
                 el('button', {
@@ -435,7 +443,10 @@
         for (const s of state.surahs) {
             if (col.multiValue) {
                 const tokens = C.getColumnTokens(s, col);
-                if (!tokens.length) counts[PLACEHOLDER] = (counts[PLACEHOLDER] || 0) + 1;
+                if (!tokens.length) {
+                    const label = col.emptyListLabel ? cellText(s, col) : PLACEHOLDER;
+                    counts[label] = (counts[label] || 0) + 1;
+                }
                 else for (const tok of tokens) counts[tok] = (counts[tok] || 0) + 1;
             } else {
                 let v = s[col.key];
@@ -463,7 +474,7 @@
                 }),
             ];
             for (const [value, count] of entries) {
-                const display = (col.key === 'disconnectedLetters' && value === 'لا') ? '0 (لا)' : String(value);
+                const display = col.key === 'disconnectedLetters' && value === 'لا' ? 'بلا حروف مقطعة' : String(value);
                 if (qNorm && !C.normalizeArabic(display).includes(qNorm)) continue;
                 items.push(makeOpt(display, count, state.columnFilters[col.key] === value, () => {
                     state.columnFilters[col.key] = value;
@@ -516,13 +527,14 @@
         set('statShown', formatNumber(list.length));
         set('statMakki', formatNumber(list.filter(s => s.type === 'مكية').length));
         set('statMadani', formatNumber(list.filter(s => s.type === 'مدنية').length));
-        set('statVerses', formatNumber(sum('verses')));
-        set('statWords', formatNumber(sum('words')));
-        set('statSajdahs', formatNumber(sum('sajdahs')));
-        set('statLetters', formatNumber(sum('letters')));
+        set('statVerses', list.some(s => s.verses == null) ? 'الإجمالي غير مكتمل' : formatNumber(sum('verses')));
+        set('statWords', list.some(s => s.words == null) ? 'الإجمالي غير مكتمل' : formatNumber(sum('words')));
+        set('statAllah', list.some(s => s.allah == null) ? 'الإجمالي غير مكتمل' : formatNumber(sum('allah')));
+        set('statSajdahs', list.some(s => s.sajdahs == null) ? 'الإجمالي غير مكتمل' : formatNumber(sum('sajdahs')));
+        set('statLetters', list.some(s => s.letters == null) ? 'الإجمالي غير مكتمل' : formatNumber(sum('letters')));
         set('statPages', formatNumber(Math.round(sum('pageCount'))));
         set('statLines', formatNumber(sum('lineCount')));
-        set('statJuzHizb', `${Math.round(sum('juzCount'))} / ${Math.round(sum('hizbCount'))}`);
+        set('statJuzHizb', `${list.some(s => s.juzCount == null) ? 'الإجمالي غير مكتمل' : formatNumber(Math.round(sum('juzCount') * 100) / 100)} / ${Math.round(sum('hizbCount'))}`);
         set('statProphets', formatNumber(list.filter(s => s.prophets && s.prophets !== PLACEHOLDER).length));
         set('statFav', formatNumber(state.favorites.size));
     }
@@ -565,10 +577,12 @@
         const modal = document.getElementById('detailModal');
         document.getElementById('detailTitle').textContent = 'سورة ' + surah.name;
         const body = document.getElementById('detailBody');
-        body.replaceChildren(...COLUMNS.map(col =>
+        body.replaceChildren(el('a', {
+            className: 'mushaf-link', href: C.pageHref('mushaf.html', { s: surah.number }), text: 'قراءة السورة في المصحف',
+        }), ...COLUMNS.map(col =>
             el('div', { className: 'detail-item' + (col.verse || col.key === 'allahNames' ? ' full' : '') },
                 el('div', { className: 'k', text: col.label }),
-                el('div', { className: 'v' + (col.verse ? ' detail-verse' : ''), text: cellText(surah, col) })
+                el('div', { className: 'v' + (col.verse ? ' detail-verse' : '') }, ...MushafLinks.cell(surah, col, cellText(surah, col), state.settings.mushafLinks))
             )
         ));
         if (!modal.open) modal.showModal();
@@ -663,6 +677,9 @@
         document.getElementById('setRowExpand').checked = state.settings.rowExpand;
         document.getElementById('setPinNameCol').checked = state.settings.pinNameCol;
         document.getElementById('setTypeColors').checked = state.settings.highlightTypeRows;
+        document.getElementById('setMushafLayout').value = state.settings.mushafLayout;
+        document.getElementById('setMushafScale').value = state.settings.mushafScale;
+        document.getElementById('setMushafLinks').checked = state.settings.mushafLinks;
         document.getElementById('setShowStatsBar').checked = state.settings.showStatsBar;
         document.getElementById('setDefaultSort').value = state.settings.defaultSort;
     }
@@ -699,6 +716,15 @@
         });
         document.getElementById('setTypeColors').addEventListener('change', e => {
             state.settings.highlightTypeRows = e.target.checked; applySettingsToDom(); C.saveSettings(state.settings);
+        });
+        document.getElementById('setMushafLayout').addEventListener('change', e => {
+            state.settings.mushafLayout = e.target.value; C.saveSettings(state.settings);
+        });
+        document.getElementById('setMushafScale').addEventListener('change', e => {
+            state.settings.mushafScale = Number(e.target.value); C.saveSettings(state.settings);
+        });
+        document.getElementById('setMushafLinks').addEventListener('change', e => {
+            state.settings.mushafLinks = e.target.checked; rowMap.clear(); C.saveSettings(state.settings); renderTable();
         });
         document.getElementById('setShowStatsBar').addEventListener('change', e => {
             state.settings.showStatsBar = e.target.checked; applySettingsToDom(); C.saveSettings(state.settings);
@@ -825,6 +851,7 @@
             let max = String(headers[i]).length;
             col.eachCell({ includeEmpty: false }, (cell, rowNumber) => {
                 if (rowNumber === 1) return;
+                if (['avgWords', 'avgLetters'].includes(COLUMNS[i - 1]?.key)) cell.numFmt = '0.00';
                 cell.font = { name: 'Arial', size: 12 };
                 cell.alignment = { horizontal: 'right', vertical: 'middle' };
                 cell.border = allBorders;
@@ -844,30 +871,66 @@
 
     /* ---------- الجولة التعليمية (Onboarding Dialog) ---------- */
     const TUTORIAL_STEPS = [
-        { icon: 'fa-book-quran', title: 'مرحبًا بك 👋', body: 'قاعدة بيانات تفاعلية لجميع سور القرآن الكريم الـ114، مع 48 حقلًا وإحصاءً دقيقًا لكل سورة.' },
-        { icon: 'fa-magnifying-glass', title: 'ابحث بذكاء', body: 'البحث يدعم تجاهل التشكيل وتوحيد الألف والهمزة، ويبحث في الأسماء والأنبياء والأسماء الحسنى والأرقام والحيوانات والكلمات.' },
-        { icon: 'fa-sort', title: 'رتّب وصفِّ', body: 'انقر عنوان أي عمود لترتيبه تصاعديًا أو تنازليًا، واضغط أيقونة ▼ بجانب العنوان لتصفية القيم.' },
-        { icon: 'fa-table-columns', title: 'تحكّم بالأعمدة', body: 'من الإعدادات: أظهِر أو أخفِ الأعمدة، اسحب المقبض ⋮⋮ لإعادة ترتيبها، خصّص الترتيب الافتراضي، وعدّل حجم الخط حتى 20px.' },
-        { icon: 'fa-file-export', title: 'المظهر والتصدير', body: 'بدّل السمة الفاتحة/الداكنة، وصدّر البيانات بنقرة واحدة إلى ملف Excel منسّق.' },
-        { icon: 'fa-star', title: 'المفضلة والإحصائيات والمسابقة', body: 'ميّز السور بالنجمة ⭐، واستكشف 27 رسمًا بيانيًا في «الإحصائيات» والصفحات التفاعلية الجديدة (مقارنة السور، الكشّاف، ترتيب النزول، الحروف والتشكيل) والمسابقة 🏆.' },
+        { icon: 'fa-magnifying-glass', title: 'ابحث في السور',
+            body: 'اكتب اسم سورة أو لفظًا مثل «موسى» في البحث أعلى الجدول. تظهر السور التي تطابق بياناتها عبارة البحث.',
+            demo: ['موسى', 'بحث في الجدول'], action: 'بحث موسى', sample: 'موسى' },
+        { icon: 'fa-filter', title: 'رتّب النتائج وصفِّها',
+            body: 'انقر اسم العمود لتبديل اتجاه الفرز، أو افتح زر التصفية بجواره واختر قيمة من القائمة.',
+            demo: ['الآيات', 'ترتيب ↑', 'تصفية القيم'] },
+        { icon: 'fa-table-columns', title: 'خصّص الجدول واحفظ المفضلة',
+            body: 'تضبط الإعدادات الأعمدة وحجم الكتابة والسمة. استخدم نجمة السورة لإضافتها إلى المفضلة، أو زر Excel لحفظ النتائج.',
+            demo: ['الأعمدة', 'المفضلة', 'Excel'], action: 'فتح الإعدادات', settings: true },
+        { icon: 'fa-book-quran', title: 'انتقل من البيانات إلى المصحف',
+            body: 'اضغط على لفظ مرتبط بشاهد لتراه مميّزًا داخل الآية. استخدم أزرار المواضع للتنقّل بين التكرارات.',
+            demo: ['موسى', 'البقرة ٥١', 'عرض الشاهد'], action: 'جرّب فتح آية', href: 'mushaf.html?s=2&v=51&field=prophets&item=موسى' },
+        { icon: 'fa-compass', title: 'استكشف الكشّاف والدليل',
+            body: 'يعرض الكشّاف عدد مرات ورود العنصر والسور التي ورد فيها. ويجمع دليل الحقول الشواهد وطرق العدّ.',
+            demo: ['الكشّاف', 'دليل الحقول'], action: 'فتح الكشّاف', href: 'entities.html' },
+        { icon: 'fa-trophy', title: 'جرّب جولة في الحفظ',
+            body: 'اختر مجال الأسئلة ونوعها. جرّب اختيار الآية السابقة أو التالية أو التعرّف على سورتها، ثم راجع إجاباتك وشواهدها في المصحف.',
+            demo: ['السورة المطابقة', 'الآية التالية', 'إحصاءات السور'], action: 'فتح المسابقة', href: 'quiz.html' },
     ];
     let tutStep = 0;
 
     function renderTutorial() {
-        const s = TUTORIAL_STEPS[tutStep];
-        document.querySelector('#onboarding .onboarding-icon').replaceChildren(iconEl(s.icon));
-        document.getElementById('tutTitle').textContent = s.title;
-        document.getElementById('tutBody').textContent = s.body;
+        const step = TUTORIAL_STEPS[tutStep];
+        document.querySelector('#onboarding .onboarding-icon').replaceChildren(iconEl(step.icon));
+        document.getElementById('tutProgress').textContent = (tutStep + 1) + ' من ' + TUTORIAL_STEPS.length;
+        document.getElementById('tutTitle').textContent = step.title;
+        document.getElementById('tutBody').textContent = step.body;
+        const demo = document.getElementById('tutDemo');
+        const preview = el('div', { className: 'onboarding-preview', 'aria-hidden': 'true' },
+            step.demo.map(text => el('span', { text })));
+        let action;
+        if (step.href) action = el('a', { className: 'btn-mini', href: C.pageHref(step.href), text: step.action,
+            onClick: closeTutorial });
+        else if (step.action) action = el('button', { className: 'btn-mini', type: 'button', text: step.action,
+            onClick: () => {
+                closeTutorial();
+                if (step.settings) openSettings();
+                else {
+                    const search = document.getElementById('searchBox');
+                    search.value = step.sample;
+                    search.dispatchEvent(new Event('input'));
+                    search.focus();
+                }
+            },
+        });
+        demo.replaceChildren(preview, ...(action ? [action] : []));
         document.getElementById('tutDots').replaceChildren(
-            ...TUTORIAL_STEPS.map((_, i) => el('span', { className: i === tutStep ? 'active' : null }))
+            ...TUTORIAL_STEPS.map((item, i) => el('button', {
+                type: 'button', text: String(i + 1), 'aria-label': item.title,
+                'aria-current': i === tutStep ? 'step' : null,
+                onClick: () => { tutStep = i; renderTutorial(); document.getElementById('tutTitle').focus(); },
+            }))
         );
-        document.getElementById('tutPrev').style.visibility = tutStep === 0 ? 'hidden' : 'visible';
-        document.getElementById('tutNext').textContent = tutStep === TUTORIAL_STEPS.length - 1 ? 'ابدأ الآن' : 'التالي';
+        document.getElementById('tutPrev').disabled = tutStep === 0;
+        document.getElementById('tutNext').textContent = tutStep === TUTORIAL_STEPS.length - 1 ? 'إنهاء الجولة' : 'التالي';
     }
 
     function gotoTutStep(delta) {
         const n = tutStep + delta;
-        if (n >= 0 && n < TUTORIAL_STEPS.length) { tutStep = n; renderTutorial(); }
+        if (n >= 0 && n < TUTORIAL_STEPS.length) { tutStep = n; renderTutorial(); document.getElementById('tutTitle').focus(); }
         else if (n >= TUTORIAL_STEPS.length) closeTutorial();
     }
 
@@ -893,13 +956,15 @@
         document.getElementById('tutNext').addEventListener('click', () => gotoTutStep(1));
         dlg.addEventListener('close', () => C.safeStorageSet(C.STORAGE_KEYS.TUTORIAL, '1'));
         dlg.addEventListener('keydown', e => {
-            if (e.key === 'ArrowLeft') gotoTutStep(1);
-            else if (e.key === 'ArrowRight') gotoTutStep(-1);
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                gotoTutStep(e.key === 'ArrowLeft' ? 1 : -1);
+            }
         });
 
         const card = dlg.querySelector('.onboarding-card');
         let sx = null;
-        card.addEventListener('pointerdown', e => { sx = e.clientX; });
+        card.addEventListener('pointerdown', e => { sx = e.target.closest('button, a') ? null : e.clientX; });
         card.addEventListener('pointerup', e => {
             if (sx == null) return;
             const dx = e.clientX - sx;
@@ -1019,7 +1084,8 @@
             rebuildAllRows();
             runProgress(() => {
                 applyAll();
-                if (!C.safeStorageGet(C.STORAGE_KEYS.TUTORIAL) || window.location.hash === '#tutorial') openTutorial();
+                if (window.location.hash === '#settings') document.getElementById('btnSettings').click();
+                else if (!C.safeStorageGet(C.STORAGE_KEYS.TUTORIAL) || window.location.hash === '#tutorial') openTutorial();
             });
         } catch (err) {
             const msg = err && err.message ? err.message : 'تعذّر تحميل البيانات';

@@ -5,16 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="مسابقة تفاعلية ذكية تُولَّد أسئلتها من قاعدة بيانات سور القرآن الكريم الـ114">
     <meta name="color-scheme" content="light dark">
-    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system';document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
+    <script>try{var _s=JSON.parse(localStorage.getItem('quranSettings')||'{}'),_u=(location.protocol==='file:'?new URLSearchParams(location.search).get('theme'):null),_t=_u||_s.theme||'system',_p=['desert','morning','emerald','night'].includes(_t)?_t:'';if(_p){document.documentElement.setAttribute('data-palette',_p);_t=_p==='night'?'dark':'light';}document.querySelector('meta[name="color-scheme"]').content=(_t==='light'||_t==='dark')?_t:'light dark';var _e=(_t==='dark'||(_t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))?'dark':'light';document.documentElement.setAttribute('data-theme',_e);}catch(_){}</script>
     <meta name="theme-color" content="#2c3e50">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>المسابقة — قاعدة بيانات القرآن الكريم</title>
 
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="quiz/quiz.css">
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
     <script src="data-bundle.js" defer></script>
     <script src="core.js" defer></script>
+    <script src="quiz/verse-bank.js" defer></script>
+    <script src="quiz/order-bank.js" defer></script>
+    <script src="mushaf-locations.js" defer></script>
     <script src="quiz.js" defer></script>
 </head>
 <body data-page="quiz">
@@ -27,7 +31,7 @@
                     <button type="button" class="nav-burger" id="navBurger" aria-label="قائمة الصفحات" aria-expanded="false" aria-controls="mainNav"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
                     <div class="header-title">
                         <h1><i class="fa-solid fa-trophy" aria-hidden="true"></i> مسابقة القرآن الكريم</h1>
-                        <p class="subtitle">رواية حفص عن عاصم · أسئلة ذكية من بيانات السور</p>
+                        <p class="subtitle">رواية حفص عن عاصم</p>
                     </div>
                     <div class="header-tools">
                         <button type="button" class="btn btn-toggle" id="btnThemePage" aria-label="تبديل السمة الفاتحة والغامقة"><i class="fa-solid fa-moon" aria-hidden="true"></i> <span class="btn-text">غامق</span></button>
@@ -40,48 +44,76 @@
         <main id="main-content" class="quiz-wrap" tabindex="-1">
             <!-- شاشة البداية -->
             <section id="startScreen" aria-labelledby="quizIntroTitle">
-                <h2 class="quiz-intro-title" id="quizIntroTitle">اختر مستواك وعدد الأسئلة</h2>
-                <p class="quiz-intro-sub">كل الأسئلة منوّعة وتُولَّد من بيانات السور الـ114</p>
-
-                <div class="levels" role="radiogroup" aria-label="مستوى المسابقة">
-                    <button type="button" class="level-card selected" data-level="مبتدئ" role="radio" aria-checked="true">
-                        <div class="lc-icon"><i class="fa-solid fa-seedling" aria-hidden="true"></i></div>
-                        <h3>مبتدئ</h3><p>أسئلة أساسية (10 نقاط/سؤال)</p>
-                    </button>
-                    <button type="button" class="level-card" data-level="متوسط" role="radio" aria-checked="false">
-                        <div class="lc-icon"><i class="fa-solid fa-fire" aria-hidden="true"></i></div>
-                        <h3>متوسط</h3><p>أسئلة أعمق (15 نقطة/سؤال)</p>
-                    </button>
-                    <button type="button" class="level-card" data-level="متقدم" role="radio" aria-checked="false">
-                        <div class="lc-icon"><i class="fa-solid fa-brain" aria-hidden="true"></i></div>
-                        <h3>متقدم</h3><p>تحدٍّ للخبراء (20 نقطة/سؤال)</p>
-                    </button>
-                </div>
-
-                <div class="quiz-settings-grid" aria-label="إعدادات المسابقة">
-                    <div class="quiz-setting"><label for="amountSelect">عدد الأسئلة:</label><select class="select-input" id="amountSelect"></select></div>
-                    <div class="quiz-setting"><label for="categorySelect">مجال الأسئلة:</label><select class="select-input" id="categorySelect"><option value="all">جميع المجالات</option></select></div>
-                    <div class="quiz-setting"><label for="modeSelect">نمط المسابقة:</label><select class="select-input" id="modeSelect"><option value="classic">مسابقة عادية</option><option value="timed">تحدي الوقت (15 ثانية للسؤال)</option></select></div>
-                </div>
-                <div class="start-row">
-                    <button type="button" class="btn btn-primary" id="startBtn"><i class="fa-solid fa-play" aria-hidden="true"></i> ابدأ المسابقة</button>
-                    <button type="button" class="btn-mini" id="muteBtn" style="flex:0 0 auto;" aria-pressed="false"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> <span>الصوت مفعّل</span></button>
-                </div>
-
-                <div class="best-scores" id="bestScores"></div>
-
-                <section class="quiz-history-panel" aria-labelledby="quizHistoryTitle">
-                    <div class="quiz-history-heading">
-                        <h3 id="quizHistoryTitle"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> سجل محاولاتك</h3>
-                        <span id="quizHistoryCount" class="best-chip">0 محاولة</span>
+                <div class="quiz-hero">
+                    <div class="quiz-hero-copy">
+                        <h2 id="quizIntroTitle">اختبر معرفتك بالقرآن</h2>
+                        <p>اختر مستوىً وابدأ جولةً في الآيات والسور. راجع إجاباتك وانتقل إلى الشواهد في المصحف.</p>
                     </div>
-                    <p id="quizHistorySummary" class="quiz-history-summary">ستظهر نتائجك هنا بعد إكمال أول مسابقة.</p>
-                    <div id="quizHistoryList" class="quiz-history-list" aria-live="polite"></div>
-                </section>
+                    <div class="quiz-hero-art" aria-hidden="true">
+                        <div class="quiz-hero-medallion"><i class="fa-solid fa-book-open"></i></div>
+                    </div>
+                </div>
+                <div class="quiz-lobby">
+                    <div class="quiz-setup">
+                        <h3 class="quiz-section-title" id="quizLevelTitle">مستوى الجولة</h3>
+                        <div class="levels" role="radiogroup" aria-labelledby="quizLevelTitle">
+                            <button type="button" class="level-card selected" data-level="مبتدئ" role="radio" aria-checked="true">
+                                <span class="lc-icon"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span>
+                                <strong>مبتدئ</strong><span class="level-description">آيات قصيرة وفواتح السور</span>
+                            </button>
+                            <button type="button" class="level-card" data-level="متوسط" role="radio" aria-checked="false">
+                                <span class="lc-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
+                                <strong>متوسط</strong><span class="level-description">الآيات ومذكورات السور</span>
+                            </button>
+                            <button type="button" class="level-card" data-level="متقدم" role="radio" aria-checked="false">
+                                <span class="lc-icon"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
+                                <strong>متقدم</strong><span class="level-description">أسئلة مركّبة ومقارنات</span>
+                            </button>
+                        </div>
+
+                        <h3 class="quiz-section-title" id="quizSettingsTitle">إعدادات الجولة</h3>
+                        <div class="quiz-settings-grid" role="group" aria-labelledby="quizSettingsTitle">
+                            <div class="quiz-setting"><label for="amountSelect">عدد الأسئلة</label><select class="select-input" id="amountSelect"></select></div>
+                            <div class="quiz-setting"><label for="modeSelect">نمط الجولة</label><select class="select-input" id="modeSelect"><option value="classic">جولة عادية</option><option value="timed">تحدي الوقت</option></select></div>
+                            <div class="quiz-setting">
+                                <label for="scopeSelect">نطاق التدريب</label>
+                                <select class="select-input" id="scopeSelect">
+                                    <option value="all">المصحف كاملًا</option>
+                                    <option value="surah">سورة محدّدة</option>
+                                    <option value="juz">جزء محدّد</option>
+                                </select>
+                            </div>
+                            <div class="quiz-setting" id="scopeTargetSetting" hidden>
+                                <label for="scopeTarget">السورة أو الجزء</label>
+                                <select class="select-input" id="scopeTarget"></select>
+                            </div>
+                            <div class="quiz-setting"><label for="categorySelect">مجال الأسئلة</label><select class="select-input" id="categorySelect"><option value="all">جميع المجالات</option></select></div>
+                            <div class="quiz-setting"><label for="formatSelect">نوع السؤال</label><select class="select-input" id="formatSelect"><option value="all">أنواع متنوعة</option></select></div>
+                        </div>
+                        <div class="start-row">
+                            <p id="roundSummary" class="round-summary" aria-live="polite"></p>
+                            <div class="quiz-start-actions">
+                                <button type="button" class="btn btn-primary" id="startBtn"><i class="fa-solid fa-play" aria-hidden="true"></i> ابدأ الجولة</button>
+                                <button type="button" class="btn-mini" id="muteBtn" aria-pressed="false"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> <span>الصوت مفعّل</span></button>
+                            </div>
+                        </div>
+                    </div>
+                    <aside class="quiz-sidebar" aria-labelledby="quizHistoryTitle">
+                        <section class="quiz-history-panel" aria-labelledby="quizHistoryTitle">
+                            <div class="quiz-history-heading">
+                                <h3 id="quizHistoryTitle"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> سجل المحاولات</h3>
+                                <span id="quizHistoryCount" class="best-chip">0 محاولة</span>
+                            </div>
+                            <p id="quizHistorySummary" class="quiz-history-summary">ستظهر نتائجك هنا بعد إكمال أول جولة.</p>
+                            <div class="best-scores" id="bestScores"></div>
+                            <div id="quizHistoryList" class="quiz-history-list" aria-live="polite"></div>
+                        </section>
+                    </aside>
+                </div>
             </section>
 
             <!-- شاشة السؤال -->
-            <section id="quizScreen" hidden aria-live="polite">
+            <section id="quizScreen" aria-labelledby="qText" hidden>
                 <div class="quiz-card">
                     <div class="q-head">
                         <span id="qProgress"></span>
@@ -90,9 +122,11 @@
                     </div>
                     <div class="q-bar-track" aria-hidden="true"><div class="q-bar" id="qBar"></div></div>
                     <div class="quiz-timer" id="quizTimer" hidden aria-live="off"><span><i class="fa-regular fa-clock" aria-hidden="true"></i> الوقت المتبقي</span><strong id="timerValue">15</strong><div class="timer-track"><div id="timerBar"></div></div></div>
-                    <h2 class="q-text" id="qText"></h2>
+                    <p class="q-category" id="qCategory"></p>
+                    <h2 class="q-text" id="qText" tabindex="-1"></h2>
+                    <blockquote class="q-quote" id="qQuote" hidden></blockquote>
                     <div class="q-options" id="qOptions"></div>
-                    <div class="q-feedback" id="qFeedback" role="status"></div>
+                    <div class="q-feedback" id="qFeedback" role="status" tabindex="-1"></div>
                     <div class="q-actions">
                         <button type="button" class="btn btn-primary" id="nextBtn" hidden><span id="nextBtnLabel">السؤال التالي</span> <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
                     </div>
@@ -100,17 +134,24 @@
             </section>
 
             <!-- شاشة النتيجة -->
-            <section id="resultScreen" hidden>
+            <section id="resultScreen" aria-labelledby="resultMsg" hidden>
                 <div class="result-card" id="resultCard">
-                    <div class="result-icon" id="resultIcon" aria-hidden="true"></div>
-                    <h2 class="result-msg" id="resultMsg"></h2>
-                    <div class="result-score" id="resultScore"></div>
-                    <div class="result-detail" id="resultDetail"></div>
+                    <div class="quiz-result-heading">
+                        <div class="result-icon" id="resultIcon" aria-hidden="true"></div>
+                        <div><p class="quiz-result-label">نتيجة الجولة</p><h2 class="result-msg" id="resultMsg" tabindex="-1"></h2></div>
+                    </div>
+                    <div class="quiz-result-metrics">
+                        <div><span>دقّة الإجابات</span><strong id="resultAccuracy"></strong></div>
+                        <div><span>إجابات صحيحة</span><strong><bdi id="resultDetail" dir="ltr"></bdi></strong></div>
+                        <div><span>النقاط</span><strong class="result-score"><bdi id="resultScore" dir="ltr"></bdi></strong></div>
+                    </div>
                     <div class="result-best" id="resultBest"></div>
                     <div class="result-actions">
-                        <button type="button" class="btn btn-primary" id="retryBtn"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> مسابقة جديدة</button>
-                        <button type="button" class="btn-mini" id="toggleReviewBtn" style="flex:0 0 auto;"><i class="fa-solid fa-list-check" aria-hidden="true"></i> مراجعة الإجابات</button>
+                        <button type="button" class="btn btn-primary" id="retryMistakesBtn" hidden><i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i> أعد الأسئلة التي أخطأت فيها</button>
+                        <button type="button" class="btn-mini" id="retryBtn"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> مسابقة جديدة</button>
+                        <button type="button" class="btn-mini" id="toggleReviewBtn" aria-expanded="false" aria-controls="quizReview"><i class="fa-solid fa-list-check" aria-hidden="true"></i> مراجعة الإجابات</button>
                     </div>
+                    <p id="attemptSaveError" role="alert" hidden>تعذّر حفظ هذه المحاولة على الجهاز. يمكنك مراجعة إجاباتك هنا.</p>
                     <div class="quiz-review" id="quizReview" hidden></div>
                 </div>
             </section>

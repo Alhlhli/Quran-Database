@@ -27,14 +27,22 @@
         COMPARE_HIDDEN: 'quranCompareHidden',
     });
 
+    const ARABIC_ALPHABET = Object.freeze(Array.from('ابتثجحخدذرزسشصضطظعغفقكلمنهوي'));
+    const alphabetForms = Object.freeze({
+        'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ء': 'ا', 'ؤ': 'ا', 'ئ': 'ا', 'ى': 'ا', 'ة': 'ت',
+    });
+    const alphabetLetter = letter => alphabetForms[letter] || letter;
+
     const NAV_ITEMS = Object.freeze([
         { id: 'index',      href: 'index.html',          icon: 'fa-solid fa-table',           label: 'الجدول' },
+        { id: 'mushaf', href: 'mushaf.html', icon: 'fa-solid fa-book-quran', label: 'المصحف الشريف' },
         { id: 'stats',      href: 'stats.html',          icon: 'fa-solid fa-chart-pie',       label: 'الإحصائيات' },
         { id: 'compare',    href: 'compare.html',        icon: 'fa-solid fa-scale-balanced',  label: 'مقارنة السور' },
         { id: 'entities',   href: 'entities.html',       icon: 'fa-solid fa-compass',         label: 'الكشّاف' },
         { id: 'revelation', href: 'revelation.html',     icon: 'fa-solid fa-timeline',        label: 'ترتيب النزول' },
         { id: 'letters',    href: 'letters.html',        icon: 'fa-solid fa-font',            label: 'الحروف والتشكيل' },
         { id: 'quiz',       href: 'quiz.html',           icon: 'fa-solid fa-trophy',          label: 'المسابقة' },
+        { id: 'methodology', href: 'methodology.html', icon: 'fa-solid fa-book', label: 'دليل الحقول وطرق العدّ' },
         { id: 'faq',        href: 'faq.html',            icon: 'fa-solid fa-circle-question', label: 'أسئلة ومعلومات' },
         { id: 'tutorial',   href: 'index.html#tutorial', icon: 'fa-solid fa-graduation-cap',  label: 'جولة تعليمية', tutorial: true },
         { id: 'github',     href: 'https://github.com/Alhlhli/Quran-Database', icon: 'fa-brands fa-github', label: 'GitHub', external: true },
@@ -45,45 +53,45 @@
         // ① التعريف
         { key: 'name',                label: 'اسم السورة',               icon: 'fa-book-quran',        type: 'text' },
         { key: 'number',              label: 'رقمها',                    icon: 'fa-hashtag',           type: 'num' },
-        { key: 'type',                label: 'التصنيف',                  icon: 'fa-kaaba',             type: 'text' },
+        { key: 'type',                label: 'التصنيف', note: 'المكية ما نزل قبل هجرة النبي ﷺ إلى المدينة، والمدنية ما نزل بعدها.',                  icon: 'fa-kaaba',             type: 'text' },
         { key: 'revelationOrder',     label: 'ترتيب النزول',             icon: 'fa-arrow-down-1-9',    type: 'num' },
         // ② الإحصاء العددي
-        { key: 'verses',              label: 'الآيات',                   icon: 'fa-list-ol',           type: 'num' },
-        { key: 'words',               label: 'الكلمات',                  icon: 'fa-font',              type: 'num' },
-        { key: 'letters',             label: 'الحروف',                   icon: 'fa-spell-check',       type: 'num' },
-        { key: 'sajdahs',             label: 'السجدات',                  icon: 'fa-person-praying',    type: 'num' },
-        { key: 'allah',               label: 'ذكر «الله»',               icon: 'fa-mosque',            type: 'num' },
+        { key: 'verses',              label: 'الآيات', note: 'يعرض الحقل عدد الآيات حسب ترقيم مصحف المدينة برواية حفص عن عاصم، ومجموعها ٦٢٣٦ آية وفق العدّ الكوفي. البسملة آية مرقّمة في الفاتحة، وترد ضمن الآية ٣٠ من سورة النمل. وتُكتب في افتتاح بقية السور دون رقم مستقل، وتبدأ سورة التوبة من غير بسملة.',                   icon: 'fa-list-ol',           type: 'num' },
+        { key: 'words',               label: 'الكلمات', note: 'عدد الكلمات المرجعي للسورة في قاعدة البيانات، وفق رسم المصحف برواية حفص عن عاصم. لا يبيّن توثيق هذا الحقل قاعدة فصل الكلمات أو كيفية احتساب البسملة الافتتاحية. واستثناء البسملة المذكور في المصدر يخصّ المتوسطات.',                  icon: 'fa-font',              type: 'num' },
+        { key: 'letters',             label: 'الحروف', note: 'عدد الحروف المرجعي للسورة في قاعدة البيانات وفق رسم المصحف برواية حفص عن عاصم. لا يفصّل المصدر قواعد عدّ الحرف المشدّد أو علامات الضبط، ولا يحدّد معاملة البسملة الافتتاحية في هذا الحقل. استثناء البسملة الموثّق يخصّ المتوسطات.',                   icon: 'fa-spell-check',       type: 'num' },
+        { key: 'sajdahs',             label: 'السجدات', note: 'يعرض الحقل مواضع سجود التلاوة المعلّمة في مصحف المدينة. مجموعها ١٥ موضعًا في ١٤ سورة، منها آيتان في الحج (١٨ و٧٧). وفي بعض المواضع خلاف فقهي، ومنه سجدة الحج الثانية وسجدة ص.',                  icon: 'fa-person-praying',    type: 'num' },
+        { key: 'allah',               label: 'ذكر «الله»', note: 'عدد مرات ورود لفظ الجلالة «الله» في السورة بحسب قاعدة البيانات. يذكر توثيق المشروع مراجعة الحقل، ولا يحدّد كيفية احتساب البسملة الافتتاحية أو معالجة الصيغ المتصلة بحروف مثل الواو والباء واللام.',               icon: 'fa-mosque',            type: 'num' },
         // ③ المذكورات
-        { key: 'prophets',            label: 'الأنبياء المذكورون',       icon: 'fa-users',             type: 'text', multiValue: true },
-        { key: 'allahNames',          label: 'أسماء الله المذكورة',      icon: 'fa-star-and-crescent', type: 'text', multiValue: true },
-        { key: 'numbers',             label: 'الأرقام المذكورة',         icon: 'fa-calculator',        type: 'text', multiValue: true, mergeVariants: true },
-        { key: 'colors',              label: 'الألوان المذكورة',         icon: 'fa-palette',           type: 'text', multiValue: true, mergeVariants: true },
-        { key: 'animals',             label: 'الحيوانات المذكورة',       icon: 'fa-dove',              type: 'text', multiValue: true },
+        { key: 'prophets', emptyListLabel: PLACEHOLDER,            label: 'الأنبياء المذكورون', noteTitle: 'معيار الذكر الصريح', note: 'يُفهرس اسم النبي عند وروده صراحةً في الآية، ويضمّ الاسم المذكور في النسب مثل «بني آدم». مرجع كل مدخل الآية المرتبطة به في المصحف. تشير «ـــ» إلى خلوّ القائمة أو غياب بياناتها.',       icon: 'fa-users',             type: 'text', multiValue: true },
+        { key: 'allahNames', emptyListLabel: PLACEHOLDER,          label: 'أسماء الله المذكورة', noteTitle: 'معيار إدراج الاسم', note: 'يفهرس الحقل الأسماء والأوصاف والتراكيب المسندة إلى الله في الآيات المرقّمة. يُرجع في تعيين اللفظ إلى سياق الآية. فالحكيم في أول يس وصفٌ للقرآن، وجاء «بقادر» في الآية ٨١. ويشمل الفهرس تعبيرات وصفية مثل «شديد العقاب».',      icon: 'fa-star-and-crescent', type: 'text', multiValue: true },
+        { key: 'numbers',             label: 'الأرقام المذكورة', emptyListLabel: PLACEHOLDER, noteTitle: 'معيار إدراج العدد', note: 'تُسجَّل الكمية المحدّدة بلفظ عدد، بما فيها الكسور وألفاظ التوزيع مثل «مثنى»، ويُفصل العدد الترتيبي الدال على مرتبة عن العدد الأصلي. تُجمع صيغ العدد الواحد تحت تسمية واحدة مع حفظ لفظ الآية في الشاهد. يُدرج العدد المركّب بقيمته، وتبقى المقادير المنفصلة بالزيادة أو الاستثناء مستقلة. لا تُستخرج الأعداد من صيغة المثنّى وحدها أو من ألفاظ غير محدّدة مثل «ألوف» و«بضع»، ولا يُحسب «أحد» بمعنى أيّ شخص.',         icon: 'fa-calculator',        type: 'text', multiValue: true, mergeVariants: true },
+        { key: 'colors',              label: 'الألوان المذكورة', emptyListLabel: PLACEHOLDER, noteTitle: 'معيار إدراج اللون', note: 'يُرجع في ألفاظ الألوان إلى سياق الآية. يجمع الحقل الصيغ تحت اللون، ويحفظ لفظ الآية في الشاهد. فمن الأخضر «مُدْهَامَّتَانِ» في الرحمن ٦٤، ومن الأسود «أَحْوَى» في الأعلى ٥، وفق تفسير الطبري.',         icon: 'fa-palette',           type: 'text', multiValue: true, mergeVariants: true },
+        { key: 'animals',             label: 'الحيوانات المذكورة', emptyListLabel: PLACEHOLDER, noteTitle: 'معيار إدراج الحيوان', note: 'تُفهرس أسماء الحيوان وأسماء الأجناس مثل الطير والأنعام والدابة، وتُجمع صيغ المفرد والجمع تحت مدخل واحد مع حفظ لفظ الآية. يشمل الفهرس التشبيه إذا سُمّي الحيوان فيه، مثل «كأنها جانّ». وتبقى الأسماء المستقلة مثل الناقة والعجل مداخل منفصلة. لم تُنسب «العاديات» إلى الخيل استنتاجاً من الوصف، ولم يُسجَّل الأسد من «قسورة» لاحتمال معنى الرماة أيضاً. تظهر «ـــ» للسورة التي تخلو من الأسماء المدرجة أو تغيب بياناتها.', icon: 'fa-dove', type: 'text', multiValue: true, mergeVariants: true },
         // ④ تحليل الحروف
-        { key: 'disconnectedLetters', label: 'حروف مقطعة',               icon: 'fa-puzzle-piece',      type: 'text' },
-        { key: 'mostFrequentLetter',  label: 'أكثر حرف',                 icon: 'fa-a',                 type: 'text' },
-        { key: 'uniqueLetters',       label: 'الحروف الفريدة',           icon: 'fa-fingerprint',       type: 'num' },
-        { key: 'missingLetters',      label: 'الحروف غير المذكورة',      icon: 'fa-ban',               type: 'text' },
-        { key: 'mostCommonEndLetter', label: 'أكثر نهاية (حرف)',         icon: 'fa-flag-checkered',    type: 'text' },
-        { key: 'uniqueEndLetters',    label: 'نهايات الحروف الفريدة',    icon: 'fa-fingerprint',       type: 'text' },
+        { key: 'disconnectedLetters', label: 'حروف مقطعة', noteTitle: 'دلالة الحقل', note: 'يسجّل الحقل فواتح ٢٩ سورة بالحروف المقطعة، مثل «الم» و«حم». تظهر «ـــ» في عرض السور التي تخلو من الحروف المقطعة. وتبقى الخلية الفارغة في التصدير للقيمة الغائبة.',               icon: 'fa-puzzle-piece',      type: 'text' },
+        { key: 'mostFrequentLetter',  label: 'أكثر حرف', noteTitle: 'تكرار الحروف والتعادل', note: 'يُحصى كل حرف مكتوب في الآيات المرقّمة وفق رسم المصحف المعروض، مع توحيد ألف الوصل والألف. تبقى صور الهمزة والألف المقصورة والتاء المربوطة ظاهرة بحسب رسمها. لا تُعدّ الحركات وعلامات الضبط والوقف، ويُحسب رسم الحرف المشدّد مرة واحدة. الرقم هو عدد مواضع كل حرف متصدّر، وتُعرض جميع حالات التعادل.', icon: 'fa-a', type: 'text', multiValue: true, freqItems: true },
+        { key: 'uniqueLetters',       label: 'الحروف الفريدة', noteTitle: 'تمييز الحروف', note: 'هذا عدد الحروف المختلفة في الآيات المرقّمة من أبجدية عربية من ٢٨ حرفًا. تُجمع الألف المقصورة وصور الهمزة مع الألف، والتاء المربوطة مع التاء في هذا الإحصاء. ولا تُحسب الحركات وعلامات الضبط والوقف.',           icon: 'fa-fingerprint',       type: 'num' },
+        { key: 'missingLetters',      label: 'الحروف غير المذكورة', noteTitle: 'دلالة قائمة الحروف', note: 'الحروف الغائبة هي متمّمة الحروف الموجودة من الأبجدية المعتمدة في الدليل. يشير 0 () إلى اكتمال الحروف، ويعرض الدليل شاهدًا لكل حرف موجود في السورة.',      icon: 'fa-ban',               type: 'text' },
+        { key: 'mostCommonEndLetter', label: 'أكثر نهاية (حرف)', noteTitle: 'تكرار حروف الخواتيم', note: 'يُحصى آخر حرف مكتوب من آخر كلمة في كل آية مرقّمة، وفق قاعدة الرسم المعروضة في الدليل. الرقم يبيّن عدد الآيات لكل حرف متصدّر. وتظهر جميع الحروف المتعادلة وروابط الآيات.', icon: 'fa-flag-checkered', type: 'text', multiValue: true, freqItems: true },
+        { key: 'uniqueEndLetters',    label: 'نهايات الحروف الفريدة', noteTitle: 'تمييز حروف الخواتيم', note: 'يُحصى الحرف الأخير المكتوب من آخر كلمة في كل آية مرقّمة، ثم تُجمع الخواتيم وفق أبجدية الدليل ذات ٢٨ حرفًا. يبيّن الرقم عدد الحروف المختلفة، وتعرض الشواهد كل الآيات التي تنتهي بكل حرف.', icon: 'fa-fingerprint', type: 'text', multiValue: true },
         // ⑤ تحليل الكلمات والجُمل
-        { key: 'mostCommonLastWord',  label: 'أكثر كلمة نهاية',          icon: 'fa-flag',              type: 'text', multiValue: true, freqItems: true },
-        { key: 'longestWord',         label: 'أطول كلمة',                icon: 'fa-maximize',          type: 'text' },
-        { key: 'shortestWord',        label: 'أقصر كلمة',                icon: 'fa-minimize',          type: 'text' },
-        { key: 'startPhrase1',        label: 'أكثر جملة بدأت بها الآيات',  icon: 'fa-quote-right',     type: 'text' },
-        { key: 'endPhrase1',          label: 'أكثر جملة انتهت بها الآيات', icon: 'fa-quote-left',      type: 'text' },
+        { key: 'mostCommonLastWord',  label: 'أكثر كلمة نهاية', noteTitle: 'تكرار كلمات الخواتيم', note: 'يُحصى تكرار آخر كلمة من كل آية مرقّمة في مصحف المدينة، ويعرض الحقل جميع الكلمات المتعادلة في أعلى تكرار. يحفظ العدّ حروف العطف والجر المتصلة بالكلمة، ويتجاوز التشكيل وعلامات الوقف والسجود. الرقم بين القوسين هو عدد الآيات لكل كلمة متصدّرة.',          icon: 'fa-flag',              type: 'text', multiValue: true, freqItems: true },
+        { key: 'longestWord',         label: 'أطول كلمة', noteTitle: 'طول الكلمة والتعادل', note: 'تُقاس أطول الكلمات بعدد حروفها بعد توحيد بعض صور الألف في العرض وحذف التشكيل وعلامات الضبط والوقف. تدخل الحروف المتصلة مثل الواو والباء في الطول. تُدرج كل الكلمات المتعادلة، والرقم طول كل واحدة بالحروف.', icon: 'fa-maximize', type: 'text', multiValue: true },
+        { key: 'shortestWord',        label: 'أقصر كلمة', noteTitle: 'قِصر الكلمة والتعادل', note: 'تُقاس أقصر الكلمات بعدد حروفها بعد توحيد بعض صور الألف في العرض وحذف التشكيل وعلامات الضبط والوقف. تدخل الحروف المتصلة في الطول. تُدرج كل الكلمات المتعادلة، والرقم طول كل واحدة بالحروف.', icon: 'fa-minimize', type: 'text', multiValue: true },
+        { key: 'startPhrase1',        label: 'أكثر جملة بدأت بها الآيات', noteTitle: 'تكرار عبارات البدايات', note: 'تتألف عبارة البداية من أول وحدتين نصيتين في ترميز مصحف المدينة المرفق. تُحسب اللواصق ضمن الكلمة وتُستبعد الآية ذات الكلمة الواحدة من عدّ العبارات. يفصل الرمز | بين جميع العبارات المتعادلة، والرقم يبيّن عدد الآيات لكل عبارة متصدّرة.', icon: 'fa-quote-right', type: 'text', multiValue: true },
+        { key: 'endPhrase1',          label: 'أكثر جملة انتهت بها الآيات', noteTitle: 'تكرار عبارات الخواتيم', note: 'تتألف عبارة الخاتمة من آخر وحدتين نصيتين في ترميز مصحف المدينة المرفق. تُحسب اللواصق ضمن الكلمة وتُستبعد الآية ذات الكلمة الواحدة من عدّ العبارات. يفصل الرمز | بين جميع العبارات المتعادلة، والرقم يبيّن عدد الآيات لكل عبارة متصدّرة.', icon: 'fa-quote-left', type: 'text', multiValue: true },
         // ⑥ الآيات
-        { key: 'longestVerse',        label: 'أطول آية',                 icon: 'fa-maximize',          type: 'text', verse: true },
-        { key: 'shortestVerse',       label: 'أقصر آية',                 icon: 'fa-minimize',          type: 'text', verse: true },
-        { key: 'avgWords',            label: 'متوسط الآية (كلمات)',      icon: 'fa-percent',           type: 'num' },
-        { key: 'avgLetters',          label: 'متوسط الآية (حروف)',       icon: 'fa-percent',           type: 'num' },
+        { key: 'longestVerse',        label: 'أطول آية', noteTitle: 'اختيار أطول آية', note: 'تُقاس أطول آية بأكبر عدد من وحدات الكلمات في نص مصحف المدينة المرفق. تُحسب الآيات المرقّمة، وتدخل الحروف المتصلة ضمن كلمتها. تُستبعد علامات الآيات والوقف والسجود والبسملة الافتتاحية غير المرقّمة. تُدرج جميع الآيات المتعادلة، ويعرض الدليل رقم كل آية وعدد كلماتها.', icon: 'fa-maximize', type: 'text', verse: true, multiValue: true },
+        { key: 'shortestVerse',        label: 'أقصر آية', noteTitle: 'اختيار أقصر آية', note: 'تُقاس أقصر آية بأقل عدد من وحدات الكلمات في نص مصحف المدينة المرفق، وفق قاعدة أطول آية نفسها. تدخل الآية المرقّمة ذات الكلمة الواحدة، بما فيها الحروف المقطعة إذا كانت وحدة مستقلة في آية مرقّمة. تُدرج جميع الآيات المتعادلة، ويعرض الدليل أرقامها.', icon: 'fa-minimize', type: 'text', verse: true, multiValue: true },
+        { key: 'avgWords',            label: 'متوسط الآية (كلمات)', noteTitle: 'حساب متوسط الكلمات', note: 'متوسط عدد الكلمات في الآية هو عدد الكلمات المحتسبة في السورة مقسوماً على عدد آياتها. تنقل القاعدة هذا المتوسط من إحصاءات مصحف المدينة ١٤٤١هـ، التي تستثني البسملة الافتتاحية في المتوسطات. يُعرض الرقم المسجّل بمنزلتين عشريتين. لا يفصّل المصدر قاعدة التقريب الأصلية، ولا يعيد التطبيق حسابه من عمود الكلمات.',      icon: 'fa-percent',           type: 'num' },
+        { key: 'avgLetters',            label: 'متوسط الآية (حروف)', noteTitle: 'حساب متوسط الحروف', note: 'متوسط عدد الحروف في الآية هو عدد الحروف المحتسبة في السورة مقسوماً على عدد آياتها. تنقل القاعدة هذا المتوسط من إحصاءات مصحف المدينة ١٤٤١هـ، التي تستثني البسملة الافتتاحية في المتوسطات. يُعرض الرقم المسجّل بمنزلتين عشريتين. لا يفصّل المصدر قاعدة التقريب الأصلية، ولا يعيد التطبيق حسابه من عمود الحروف.',      icon: 'fa-percent',           type: 'num' },
 
         // ===== بيانات إضافية — تظهر من قسم "بيانات إضافية" بالإعدادات =====
-        { key: 'firstWord',           label: 'أول كلمة',                 icon: 'fa-quote-right',       type: 'text', extra: true },
-        { key: 'lastWord',            label: 'آخر كلمة',                 icon: 'fa-quote-left',        type: 'text', extra: true },
-        { key: 'mostFrequentWord',    label: 'أكثر كلمة',                icon: 'fa-chart-simple',      type: 'text', extra: true, multiValue: true, freqItems: true },
+        { key: 'firstWord',           label: 'أول كلمة', noteTitle: 'اختيار أول كلمة', note: 'تُعرض الكلمة كما سجّلتها القاعدة. ففي الفاتحة «بِسْمِ»، وفي البقرة «الم»، وفي الشورى «حم» بينما يسجّل حقل الحروف المقطعة «حم عسق». لا يذكر التوثيق قاعدة عامة لاستخراج الكلمة أو معاملة البسملة في هذا الحقل؛ واستثناء البسملة الموثّق يخصّ المتوسطات.',                 icon: 'fa-quote-right',       type: 'text', extra: true },
+        { key: 'lastWord',            label: 'آخر كلمة', noteTitle: 'اختيار آخر كلمة', note: 'يعرض الحقل الكلمة المسجّلة في ختام السورة بتشكيلها، مثل «الضَّالِّينَ» في الفاتحة و«وَالنَّاسِ» في الناس. لا يحدّد توثيق المشروع خطوات استخراج الكلمة أو فصل الحروف المتصلة بها. ولتكرار الكلمات في خواتيم الآيات حقل مستقل.',                 icon: 'fa-quote-left',        type: 'text', extra: true },
+        { key: 'mostFrequentWord',    label: 'أكثر كلمة', noteTitle: 'التكرار والتعادل', note: 'تُحسب كل مرة تظهر فيها الكلمة في الآيات المرقّمة بحسب الوحدات النصية لمصحف المدينة. يضمّ الحقل جميع الكلمات المتعادلة في أعلى تكرار، والعدد بين القوسين هو تكرار كل واحدة. تُحفظ الحروف المتصلة، ويُستبعد التشكيل وعلامات الوقف والسجود.',                icon: 'fa-chart-simple',      type: 'text', extra: true, multiValue: true, freqItems: true },
         // إحصاءات مصحف ١٤٤١
-        { key: 'juzCount',            label: 'عدد الأجزاء',              icon: 'fa-layer-group',       type: 'num',  extra: true },
+        { key: 'juzCount',            label: 'عدد الأجزاء', noteTitle: 'مقدار السورة بالأجزاء', note: 'القيمة من إحصاءات مصحف المدينة ١٤٤١هـ، وتعبّر عن مقدار السورة بوحدة الجزء، وقد تكون كسراً مثل 2.382 للبقرة. لا يحدّد المصدر معادلة حساب الكسر أو رقمَي جزء البداية والنهاية، فلا يمكن استنتاج عدد الأجزاء التي تمرّ بها السورة من هذه القيمة وحدها.',              icon: 'fa-layer-group',       type: 'num',  extra: true },
         { key: 'hizbCount',           label: 'عدد الأحزاب',              icon: 'fa-layer-group',       type: 'num',  extra: true },
         { key: 'pageCount',           label: 'عدد الصفحات',              icon: 'fa-file-lines',        type: 'num',  extra: true },
         { key: 'lineCount',           label: 'عدد الأسطر',               icon: 'fa-align-justify',     type: 'num',  extra: true },
@@ -128,7 +136,8 @@
     function cellText(surah, col) {
         const v = surah ? surah[col.key] : undefined;
         if (v === undefined || v === null || v === '') return PLACEHOLDER;
-        if (col.key === 'disconnectedLetters') return v === 'لا' ? '0' : String(v);
+        if (col.key === 'disconnectedLetters' && v === 'لا') return PLACEHOLDER;
+        if (col.emptyListLabel && v === PLACEHOLDER) return col.emptyListLabel;
         if (col.type === 'num' && typeof v === 'number') {
             return (col.key === 'avgWords' || col.key === 'avgLetters') ? v.toFixed(2) : formatNumber(v);
         }
@@ -168,6 +177,15 @@
     function getColumnTokens(surah, col) {
         const raw = surah ? surah[col.key] : undefined;
         if (raw == null || raw === '' || raw === PLACEHOLDER || raw === '___') return [];
+        if (['startPhrase1', 'endPhrase1', 'longestWord', 'shortestWord'].includes(col.key)) {
+            const match = /^\((.+)\s+\d+\)$/.exec(raw);
+            return match ? [...new Set(match[1].split(['longestWord', 'shortestWord'].includes(col.key) ? '،' : '|').map(item => item.trim()).filter(Boolean))] : [];
+        }
+        if (col.key === 'uniqueEndLetters') {
+            const match = /^\d+\s*\(([^)]+)\)$/.exec(raw);
+            return match ? [...new Set(match[1].trim().split(/\s+/))] : [];
+        }
+        if (col.verse) return [...new Set(raw.split('|').map(optionalText).filter(Boolean))];
         if (col.freqItems) return [...new Set(parseFreqItems(raw))];
         const items = splitListItems(raw);
         if (col.mergeVariants) {
@@ -177,9 +195,37 @@
     }
 
     /* ---------- تطبيع وتحميل قاعدة البيانات ---------- */
+    function normalizeCount(value) {
+        const count = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : value;
+        return Number.isSafeInteger(count) && count >= 0 ? count : null;
+    }
+
+    function normalizeNonnegativeDecimal(value) {
+        const number = typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value.trim()) ? Number(value) : value;
+        return Number.isFinite(number) && number >= 0 ? number : null;
+    }
+
+    function optionalText(value) {
+        const text = typeof value === 'string' ? value.trim() : '';
+        return text && text !== PLACEHOLDER && text !== '___' ? text : null;
+    }
+
+    function optionalRecordedList(value) {
+        return typeof value === 'string' && value.trim() === PLACEHOLDER ? PLACEHOLDER : optionalText(value);
+    }
+
+    function normalizeSurah(row) {
+        return { ...row, juzCount: normalizeNonnegativeDecimal(row.juzCount), animals: optionalRecordedList(row.animals), colors: optionalRecordedList(row.colors), numbers: optionalRecordedList(row.numbers), prophets: optionalRecordedList(row.prophets), allahNames: optionalRecordedList(row.allahNames), uniqueEndLetters: optionalText(row.uniqueEndLetters), missingLetters: optionalText(row.missingLetters), uniqueLetters: normalizeCount(row.uniqueLetters), avgLetters: normalizeNonnegativeDecimal(row.avgLetters), avgWords: normalizeNonnegativeDecimal(row.avgWords), shortestVerse: optionalText(row.shortestVerse), longestVerse: optionalText(row.longestVerse), shortestWord: optionalText(row.shortestWord), longestWord: optionalText(row.longestWord), endPhrase1: optionalText(row.endPhrase1), startPhrase1: optionalText(row.startPhrase1), mostCommonLastWord: optionalText(row.mostCommonLastWord), mostCommonEndLetter: optionalText(row.mostCommonEndLetter), mostFrequentLetter: optionalText(row.mostFrequentLetter), mostFrequentWord: optionalText(row.mostFrequentWord), firstWord: optionalText(row.firstWord), lastWord: optionalText(row.lastWord), disconnectedLetters: optionalText(row.disconnectedLetters), allah: normalizeCount(row.allah), sajdahs: normalizeCount(row.sajdahs), verses: normalizeCount(row.verses), words: normalizeCount(row.words), letters: normalizeCount(row.letters) };
+    }
+
+    function columnNote(col) {
+        return col.note ? el('details', { className: 'column-note' },
+            el('summary', { text: col.noteTitle || 'طريقة العدّ' }), el('p', { text: col.note })) : null;
+    }
+
     function normalizeData(raw) {
         if (!raw || typeof raw !== 'object') throw new Error('صيغة ملف البيانات غير صالحة');
-        if (Array.isArray(raw.surahs)) return raw.surahs;
+        if (Array.isArray(raw.surahs)) return raw.surahs.map(normalizeSurah);
         if (!Array.isArray(raw.columns) || !Array.isArray(raw.data)) {
             throw new Error('بنية البيانات غير مكتملة (columns/data مفقودة)');
         }
@@ -187,7 +233,7 @@
         return raw.data.map(row => {
             const obj = {};
             for (let i = 0; i < cols.length; i++) obj[cols[i]] = row[i];
-            return obj;
+            return normalizeSurah(obj);
         });
     }
 
@@ -234,17 +280,23 @@
             pinNameCol: true,
             highlightTypeRows: true,
             showStatsBar: true,
+            mushafLayout: "auto",
+            mushafScale: 100,
+            mushafLinks: true,
             defaultSort: 'number-asc',
             visibleColumns: [...allKeys],
             columnOrder: [...mainKeys],
         };
     }
 
+    const THEMES = new Set(['system', 'light', 'dark', 'desert', 'morning', 'emerald', 'night']);
+    const PALETTES = new Set(['desert', 'morning', 'emerald', 'night']);
+
     function sanitizeSettings(raw) {
         const def = defaultSettings();
         if (!raw || typeof raw !== 'object') return def;
 
-        const theme = (raw.theme === 'light' || raw.theme === 'dark' || raw.theme === 'system')
+        const theme = THEMES.has(raw.theme)
             ? raw.theme
             : def.theme;
         const density = (raw.density === 'normal' || raw.density === 'compact')
@@ -284,6 +336,9 @@
             highlightTypeRows: typeof raw.highlightTypeRows === 'boolean' ? raw.highlightTypeRows : def.highlightTypeRows,
             showStatsBar: typeof raw.showStatsBar === 'boolean' ? raw.showStatsBar : def.showStatsBar,
             defaultSort,
+            mushafLayout: ['auto', 'single'].includes(raw.mushafLayout) ? raw.mushafLayout : def.mushafLayout,
+            mushafScale: [80, 90, 100, 110, 120].includes(Number(raw.mushafScale)) ? Number(raw.mushafScale) : def.mushafScale,
+            mushafLinks: typeof raw.mushafLinks === 'boolean' ? raw.mushafLinks : def.mushafLinks,
             visibleColumns: visibleColumns.length ? visibleColumns : def.visibleColumns,
             columnOrder,
         };
@@ -321,7 +376,7 @@
             }
             if (isFileProtocol() && typeof window !== 'undefined') {
                 const urlTheme = new URLSearchParams(window.location.search).get('theme');
-                if (urlTheme === 'light' || urlTheme === 'dark') clean.theme = urlTheme;
+                if (THEMES.has(urlTheme) && urlTheme !== 'system') clean.theme = urlTheme;
             }
             return clean;
         } catch (_) {
@@ -347,6 +402,8 @@
     }
 
     function resolveTheme(theme) {
+        if (theme === 'night') return 'dark';
+        if (PALETTES.has(theme)) return 'light';
         if (theme === 'dark' || theme === 'light') return theme;
         if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
             return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -358,9 +415,10 @@
         if (typeof document === 'undefined') return 'light';
         const effective = resolveTheme(theme);
         document.documentElement.setAttribute('data-theme', effective);
+        document.documentElement.setAttribute('data-palette', PALETTES.has(theme) ? theme : '');
         const meta = document.querySelector('meta[name="color-scheme"]');
         if (meta) {
-            meta.setAttribute('content', theme === 'dark' || theme === 'light' ? theme : 'light dark');
+            meta.setAttribute('content', theme === 'system' ? 'light dark' : effective);
         }
         const themeColor = document.querySelector('meta[name="theme-color"]');
         if (themeColor) {
@@ -494,8 +552,8 @@
             }
         }
         if (isFileProtocol() && typeof document !== 'undefined') {
-            const currentTheme = document.documentElement.getAttribute('data-theme');
-            if (currentTheme === 'light' || currentTheme === 'dark') {
+            const currentTheme = document.documentElement.dataset.palette || document.documentElement.dataset.theme;
+            if (THEMES.has(currentTheme)) {
                 params.set('theme', currentTheme);
             }
         }
@@ -648,12 +706,15 @@
         PLACEHOLDER,
         STORAGE_KEYS,
         NAV_ITEMS,
+        ARABIC_ALPHABET,
+        alphabetLetter,
         COLUMNS,
         COLUMN_BY_KEY,
         stripTashkeel,
         normalizeArabic,
         formatNumber,
         cellText,
+        columnNote,
         parseLeadingCount,
         splitListItems,
         stripParenCount,

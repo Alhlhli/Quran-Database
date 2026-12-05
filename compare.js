@@ -41,9 +41,8 @@
             const allSame = new Set(texts).size <= 1;
             let maxVal = -Infinity;
             if (col.type === 'num') {
-                const nums = selected.map(s => Number(s[col.key]) || 0);
-                maxVal = Math.max(...nums);
-                if (new Set(nums).size <= 1) maxVal = -Infinity;
+                const nums = selected.map(s => s[col.key]);
+                if (nums.every(Number.isFinite) && new Set(nums).size > 1) maxVal = Math.max(...nums);
             }
             return { col, texts, allSame, maxVal };
         });
@@ -68,10 +67,10 @@
         chartInst = new Chart(canvas, {
             type: 'bar',
             data: {
-                labels: ['الآيات', 'الكلمات (÷10)', 'الحروف (÷40)', 'ذكر «الله»'],
+                labels: ['الآيات', 'الكلمات (÷10)', 'الحروف (÷40)', 'ذكر «الله»', 'السجدات', 'الحروف الفريدة'],
                 datasets: selected.map((s, idx) => ({
                     label: `${s.number}. ${s.name}`,
-                    data: [s.verses, Math.round(s.words / 10), Math.round(s.letters / 40), s.allah],
+                    data: [s.verses, s.words == null ? null : Math.round(s.words / 10), s.letters == null ? null : Math.round(s.letters / 40), s.allah, s.sajdahs, s.uniqueLetters],
                     backgroundColor: palette[idx % palette.length],
                     borderRadius: 6,
                 })),
@@ -166,11 +165,11 @@
                 )
             );
 
-            return el('tr', { className: !allSame ? 'diff-row' : null },
+            return el('tr', { dataset: { field: col.key }, className: !allSame ? 'diff-row' : null },
                 labelCell,
                 ...selected.map((s, idx) => {
                     const isWin = col.type === 'num' && maxVal !== -Infinity && Number(s[col.key]) === maxVal;
-                    return el('td', { className: isWin ? 'compare-win' : null, text: texts[idx] });
+                    return el('td', { className: isWin ? 'compare-win' : null }, ...MushafLinks.cell(s, col, texts[idx]));
                 })
             );
         }));
@@ -182,7 +181,7 @@
         const s1 = document.getElementById('cmpSurah1');
         const s2 = document.getElementById('cmpSurah2');
         const s3 = document.getElementById('cmpSurah3');
-        const opts = () => SURAHS.map(s => el('option', { value: String(s.number), text: `${s.number}. ${s.name} (${s.verses} آية)` }));
+        const opts = () => SURAHS.map(s => el('option', { value: String(s.number), text: `${s.number}. ${s.name} (${cellText(s, COLUMN_BY_KEY.verses)} آية)` }));
         s1.replaceChildren(...opts());
         s2.replaceChildren(...opts());
         s3.replaceChildren(el('option', { value: '0', text: '— بدون سورة ثالثة —' }), ...opts());
