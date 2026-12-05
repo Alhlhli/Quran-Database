@@ -119,7 +119,6 @@
 
     if (typeof document !== 'undefined') {
         document.addEventListener('DOMContentLoaded', init);
-        C.registerServiceWorker();
     }
 
     return { parseMissingLettersList, surahsMissingLetter };

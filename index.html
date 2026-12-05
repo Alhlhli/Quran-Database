@@ -10,6 +10,7 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>قاعدة بيانات القرآن الكريم الشاملة — 114 سورة</title>
 
+    <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
@@ -39,7 +40,7 @@
                             <input type="search" class="search-box" id="searchBox" placeholder="بحث شامل (سورة، نبي، كلمة...)" autocomplete="off">
                             <button type="button" class="search-clear" id="searchClear" aria-label="مسح البحث">&times;</button>
                         </div>
-                        <button type="button" class="btn btn-toggle" id="btnTheme" aria-label="تبديل السمة الفاتحة والغامقة"><i class="fa-solid fa-moon" aria-hidden="true"></i> <span class="btn-text" id="themeLabel">غامق</span></button>
+                        <button type="button" class="btn btn-toggle" id="btnTheme" aria-label="اختيار سمة الألوان"><i class="fa-solid fa-palette" aria-hidden="true"></i> <span class="btn-text" id="themeLabel">السمة</span></button>
                         <button type="button" class="btn btn-primary" id="btnExportExcel" aria-label="تصدير البيانات إلى Excel"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> <span class="btn-text">Excel</span></button>
                         <button type="button" class="btn btn-settings" id="btnSettings" aria-label="فتح لوحة الإعدادات" aria-controls="settingsDrawer" aria-expanded="false"><i class="fa-solid fa-gear" aria-hidden="true"></i> <span class="btn-text">الإعدادات</span></button>
                     </div>
@@ -77,7 +78,7 @@
         <section class="statistics" aria-label="ملخص الإحصائيات">
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-book-quran" aria-hidden="true"></i></div><div class="stat-number" id="statShown">0</div><div class="stat-label">السور المعروضة</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-kaaba" aria-hidden="true"></i></div><div class="stat-number" id="statMakki">0</div><div class="stat-label">المكية</div></div>
-            <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-moon" aria-hidden="true"></i></div><div class="stat-number" id="statMadani">0</div><div class="stat-label">المدنية</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-palette" aria-hidden="true"></i></div><div class="stat-number" id="statMadani">0</div><div class="stat-label">المدنية</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-list-ol" aria-hidden="true"></i></div><div class="stat-number" id="statVerses">0</div><div class="stat-label">إجمالي الآيات</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-font" aria-hidden="true"></i></div><div class="stat-number" id="statWords">0</div><div class="stat-label">إجمالي الكلمات</div></div>
             <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-mosque" aria-hidden="true"></i></div><div class="stat-number" id="statAllah">0</div><div class="stat-label">ذكر «الله»</div></div>

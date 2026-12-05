@@ -130,16 +130,9 @@
     }
 
     /* ---------- تطبيق الإعدادات على DOM ---------- */
-    function syncThemeControls(effective) {
-        const eff = effective || C.resolveTheme(state.settings.theme);
-        C.syncThemeButton(document.getElementById('btnTheme'), eff);
-        const sel = document.getElementById('setTheme');
-        if (sel) sel.value = state.settings.theme;
-    }
-
     function applySettingsToDom() {
         const root = document.documentElement;
-        const effective = C.applyThemeToDocument(state.settings.theme);
+        C.applyThemeToDocument(state.settings.theme);
         root.setAttribute('data-motion', state.settings.motion ? 'on' : 'off');
         root.setAttribute('data-density', state.settings.density);
         root.setAttribute('data-rows', state.settings.rowExpand ? 'expanded' : 'compact');
@@ -147,13 +140,13 @@
         root.setAttribute('data-type-colors', state.settings.highlightTypeRows ? 'on' : 'off');
         root.setAttribute('data-stats-bar', state.settings.showStatsBar ? 'on' : 'off');
         root.style.setProperty('--cell-font', state.settings.fontSize + 'px');
-        syncThemeControls(effective);
+        const themeSelect = document.getElementById('setTheme');
+        if (themeSelect) themeSelect.value = state.settings.theme;
     }
 
     function setTheme(theme) {
-        state.settings.theme = theme;
-        applySettingsToDom();
-        C.saveSettings(state.settings);
+        C.saveTheme(theme, state.settings);
+        document.getElementById('btnTheme').dispatchEvent(new CustomEvent('themechange'));
     }
 
     /* ---------- شريط التقدم ---------- */
@@ -1008,10 +1001,6 @@
             applyAll();
         });
 
-        document.getElementById('btnTheme').addEventListener('click', () => {
-            const currentEff = C.resolveTheme(state.settings.theme);
-            setTheme(currentEff === 'dark' ? 'light' : 'dark');
-        });
         document.getElementById('btnExportExcel').addEventListener('click', exportToExcel);
         document.getElementById('btnSettings').addEventListener('click', openSettings);
 
@@ -1060,9 +1049,9 @@
         state.sort = parseDefaultSort(state.settings.defaultSort);
         state.favorites = C.loadFavorites();
         applySettingsToDom();
-        C.initThemeSync(eff => {
+        C.bindPageThemeButton(document.getElementById('btnTheme'), () => {
             state.settings = C.loadSettings();
-            syncThemeControls(eff);
+            document.getElementById('setTheme').value = state.settings.theme;
         });
         bindGlobalEvents();
 
@@ -1103,7 +1092,6 @@
 
     if (typeof document !== 'undefined') {
         document.addEventListener('DOMContentLoaded', init);
-        C.registerServiceWorker();
     }
 
     return {

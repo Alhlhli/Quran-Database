@@ -1,0 +1,63 @@
+body[data-page="reader"] .container { overflow: clip; }
+body[data-page="reader"] [hidden] { display: none !important; }
+.btn-reader-return { color: #fff; background: #ffffff22; border: 1px solid #ffffff54; text-decoration: none; }
+.reader-shell {
+    display: grid;
+    grid-template-columns: minmax(13.5rem, .75fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 1rem;
+    width: min(100%, 73rem);
+    margin: auto;
+    padding: clamp(.75rem, 3vw, 1.75rem);
+}
+.reading-tools, .current-ayah, .full-surah {
+    min-width: 0;
+    padding: clamp(.85rem, 2.5vw, 1.5rem);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 1rem;
+}
+.reading-tools { position: sticky; top: .6rem; }
+.reading-content { min-width: 0; display: grid; gap: 1rem; }
+.reader-fields { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: .55rem; }
+.reader-shell label { display: block; font-weight: 700; margin-bottom: .28rem; }
+.reader-shell .select-input, .reader-shell .btn, .reader-shell .btn-mini { min-height: 2.75rem; }
+.reader-shell .select-input { width: 100%; }
+.reading-audio { display: grid; gap: .45rem; border-top: 1px solid var(--border-soft); margin-top: .9rem; padding-top: .8rem; }
+.reading-audio h2, .full-surah h2 { font-size: 1.05rem; }
+.reading-audio label { margin: 0; }
+.reading-audio audio { width: 100%; }
+.reading-audio p { color: var(--text-muted); font-size: .88rem; }
+.reading-audio p:empty { display: none; }
+.reading-audio a { color: var(--color-info); font-size: .88rem; }
+.current-ayah { background: var(--bg-surface-alt); }
+.current-ayah-heading { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; justify-content: space-between; }
+.current-ayah-heading h2 { font-size: clamp(1.3rem, 4vw, 1.8rem); }
+#currentAyahLabel { border-radius: 2rem; padding: .18rem .65rem; border: 1px solid var(--border-soft); color: var(--text-muted); }
+.ayah-text { font-family: "Traditional Arabic", Tahoma, serif; line-height: 2; overflow-wrap: anywhere; }
+#currentAyahText { font-size: clamp(1.4rem, 3vw, 2.1rem); margin: .65rem 0; }
+.ayah-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.ayah-list { padding: 0; margin: .65rem 0 0; list-style: none; display: grid; gap: .38rem; }
+.ayah-line {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: .65rem;
+    text-align: start;
+    font-size: clamp(1.15rem, 2.5vw, 1.5rem);
+    padding: .4rem .6rem;
+    border: 1px solid var(--border-soft);
+    border-radius: .65rem;
+    background: var(--bg-surface);
+    color: var(--text-main);
+    cursor: pointer;
+}
+.ayah-line:hover, .ayah-line[aria-current="location"] { background: var(--bg-row-hover); border-color: var(--color-info); }
+.ayah-number { text-align: center; min-width: 2rem; border: 1px solid var(--border-soft); border-radius: .5rem; padding: .12rem .3rem; font-size: .82rem; }
+@media (max-width: 680px) {
+    .reader-shell { grid-template-columns: minmax(0, 1fr); }
+    .reading-tools { position: static; grid-row: 2; }
+    .reading-content { display: contents; }
+    .full-surah { grid-row: 3; }
+}

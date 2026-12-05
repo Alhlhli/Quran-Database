@@ -1,12 +1,49 @@
-.mushaf-controls, #readerTargets {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .65rem;
-    margin: 1rem auto;
+body[data-page="mushaf"] .container { overflow: clip; }
+body[data-page="mushaf"] main { padding-inline: clamp(.5rem, 2vw, 1.25rem); padding-block-end: 1rem; }
+.btn-reader-search { background: #ffffff20; border: 1px solid #ffffff50; color: #fff; }
+.btn-reader-search:hover { background: #ffffff35; }
+
+.mushaf-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem 1rem;
+    width: min(100%, 75rem);
+    margin: .9rem auto .65rem;
+    padding: .65rem .8rem;
+    border: 1px solid var(--border-soft);
+    border-radius: .9rem;
+    background: var(--bg-surface-alt);
 }
-#pageNumber { width: 5rem; }
-#readerStatus { text-align: center; margin: .75rem auto; }
+.reader-page-controls, .reader-surah-controls, .reader-view-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    min-width: 0;
+}
+.reader-page-controls { flex-wrap: nowrap; }
+.reader-page-number { display: flex; align-items: center; gap: .25rem; }
+.reader-page-number label, .reader-page-number span, .reader-surah-controls label {
+    color: var(--text-muted);
+    font-size: .8rem;
+    white-space: nowrap;
+}
+#pageNumber { width: 3.5rem; padding-inline: .35rem; text-align: center; }
+#readerSurah { min-width: 7rem; }
+.reader-read-link { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; color: var(--color-info); }
+.reader-read-link i:last-child { font-size: .72em; }
+.mushaf-controls .btn-mini, .mushaf-controls .select-input, #readerSteps .btn-mini { min-height: 2.75rem; }
+.mushaf-controls .reader-icon { width: 2.75rem; padding: .3rem; font-size: 1rem; }
+.reader-scale { min-width: 3.3rem; font-variant-numeric: tabular-nums; }
+.reader-layout[aria-pressed="true"] { border-color: var(--color-info); box-shadow: inset 0 0 0 1px var(--color-info); }
+#readerStatus { text-align: center; margin: .65rem auto; color: var(--text-muted); font-size: .9rem; }
+.mushaf-viewport { overflow-x: auto; }
 #mushafPage {
-    width: min(100%, calc(43rem * var(--mushaf-scale, 1)));
-    margin: 1rem auto;
+    width: min(calc(100% * var(--mushaf-scale, 1)), calc(43rem * var(--mushaf-scale, 1)));
+    margin: .4rem auto;
     display: grid;
     gap: .65rem;
 }
@@ -24,11 +61,12 @@
 .mushaf-glyph { display: inline-block; font-size: calc(5.4cqi * var(--glyph-scale, 1)); line-height: 1.8; }
 .mushaf-glyph[data-type="surah_header"] { color: #80703c; font-size: calc(6.5cqi * var(--glyph-scale, 1)); }
 [data-theme="dark"] .mushaf-glyph[data-type="surah_header"] { color: #d6bc77; }
-.mushaf-glyph.is-target { background: #ffd675; color: #251b0c; border-radius: .16em; }
+.mushaf-glyph { transition: background-color .18s ease; }
+.mushaf-glyph.is-target { background: #f1d89c; color: #251b0c; border-radius: .16em; }
 
 @media (min-width: 980px) {
     #mushafPage:not(.single-page) {
-        width: min(100%, calc(86rem * var(--mushaf-scale, 1)));
+        width: min(calc(100% * var(--mushaf-scale, 1)), calc(86rem * var(--mushaf-scale, 1)));
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: stretch;
     }
@@ -67,20 +105,31 @@
     position: sticky;
     top: .5rem;
     z-index: 2;
-    width: fit-content;
-    max-width: 100%;
+    width: min(100%, 36rem);
     margin: .65rem auto;
-    padding: .5rem .8rem;
+    padding: .42rem .55rem;
     background: var(--bg-surface);
     color: var(--text-main);
     border: 1px solid var(--border-soft);
     border-radius: .8rem;
     box-shadow: var(--shadow-xs);
 }
-#readerSteps { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .45rem; }
-#readerTargets { margin: .45rem 0 0; }
+#readerSteps { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .4rem; }
+#readerSteps .btn-mini { padding-inline: .48rem; }
+#readerTargets {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: .4rem;
+    overflow-x: auto;
+    padding: .25rem;
+    margin: .2rem 0 0;
+}
+#readerTargets a { flex: 0 0 auto; white-space: nowrap; }
+#readerTargets select { min-width: 0; }
+
 #readerTargets:empty { display: none; }
-.reader-progress { font-size: .82rem; font-weight: 600; color: var(--text-muted); }
+.reader-progress { text-align: center; font-size: .82rem; font-weight: 600; color: var(--text-muted); }
 .reader-location-panel button:disabled { opacity: .45; cursor: default; }
 [data-palette]:not([data-palette=""]) .mushaf-leaf {
     background: var(--mushaf-paper);
@@ -90,3 +139,16 @@
 .reader-letter { margin: .4rem auto; text-align: center; color: var(--text-main); }
 .reader-letter-word { display: inline-block; padding: .15rem .65rem; background: var(--bg-surface); border-radius: .45rem; font-size: 1.2rem; }
 .reader-letter-word mark { color: #261907; background: #ffd675; border-radius: .12em; }
+
+[data-page="mushaf"] [hidden] { display: none !important; }
+@media (max-width: 700px) {
+    .mushaf-controls { justify-content: center; }
+}
+@media (max-width: 390px) {
+    .mushaf-controls { padding-inline: .35rem; gap: .5rem; }
+    .mushaf-controls .reader-icon { width: 2.55rem; }
+    #readerSteps .btn-mini { font-size: .76rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mushaf-glyph { transition: none; }
+}

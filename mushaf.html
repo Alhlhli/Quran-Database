@@ -10,6 +10,7 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>المصحف الشريف — قاعدة بيانات القرآن الكريم</title>
 
+    <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="mushaf.css">
@@ -35,7 +36,8 @@
                         <p class="subtitle">رواية حفص عن عاصم · مصحف المدينة ١٤٤١هـ</p>
                     </div>
                     <div class="header-tools">
-                        <button type="button" class="btn btn-toggle" id="btnThemePage" aria-label="تبديل السمة الفاتحة والغامقة"><i class="fa-solid fa-moon" aria-hidden="true"></i> <span class="btn-text">غامق</span></button>
+                        <button id="openMushafSearch" class="btn btn-reader-search" type="button" aria-label="بحث في المصحف" aria-haspopup="dialog" aria-controls="mushafSearch"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> <span class="btn-text">بحث في المصحف</span></button>
+                        <button type="button" class="btn btn-toggle" id="btnThemePage" aria-label="اختيار سمة الألوان"><i class="fa-solid fa-palette" aria-hidden="true"></i> <span class="btn-text">السمة</span></button>
                     </div>
                 </div>
                 <nav class="header-links" id="mainNav" aria-label="التنقل الرئيسي"></nav>
@@ -43,16 +45,30 @@
         </header>
 
         <main id="main-content" tabindex="-1">
-            <div class="mushaf-controls">
-                <button id="previousPage" class="btn-mini" type="button">السابق</button>
-                <label for="pageNumber">الصفحة</label>
-                <input id="pageNumber" class="select-input" type="number" min="1" max="604" value="1">
-                <button id="nextPage" class="btn-mini" type="button">التالي</button>
-                <label for="readerSurah">السورة</label>
-                <select id="readerSurah" class="select-input"></select>
-                <button id="openMushafSearch" class="btn-mini" type="button" aria-haspopup="dialog">بحث في المصحف</button>
-                <a class="btn-mini" id="readerSettings" href="index.html#settings">الإعدادات</a>
-            </div>
+            <section class="mushaf-controls" aria-label="أدوات القراءة">
+                <div class="reader-page-controls" role="group" aria-label="التنقّل بين الصفحات">
+                    <button id="firstPage" class="btn-mini reader-icon" type="button" aria-label="أول صفحة" title="أول صفحة"><i class="fa-solid fa-angles-right" aria-hidden="true"></i></button>
+                    <button id="previousPage" class="btn-mini reader-icon" type="button" aria-label="الصفحة السابقة" title="الصفحة السابقة"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                    <div class="reader-page-number">
+                        <label for="pageNumber">الصفحة</label>
+                        <input id="pageNumber" class="select-input" type="number" min="1" max="604" value="1" inputmode="numeric">
+                        <span aria-hidden="true">من ٦٠٤</span>
+                    </div>
+                    <button id="nextPage" class="btn-mini reader-icon" type="button" aria-label="الصفحة التالية" title="الصفحة التالية"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                    <button id="lastPage" class="btn-mini reader-icon" type="button" aria-label="آخر صفحة" title="آخر صفحة"><i class="fa-solid fa-angles-left" aria-hidden="true"></i></button>
+                </div>
+                <div class="reader-surah-controls">
+                    <label for="readerSurah">السورة</label>
+                    <select id="readerSurah" class="select-input"></select>
+                    <a id="openQuranReader" class="btn-mini reader-read-link" href="reader.html?s=1&a=1" target="_blank" rel="noopener noreferrer" aria-label="قراءة القرآن في تبويب جديد" title="قراءة القرآن في تبويب جديد"><i class="fa-solid fa-book-open" aria-hidden="true"></i> قراءة القرآن <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                </div>
+                <div class="reader-view-controls" role="group" aria-label="عرض المصحف">
+                    <button id="readerZoomOut" class="btn-mini reader-icon" type="button" aria-label="تصغير العرض" title="تصغير العرض"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                    <button id="readerZoomReset" class="btn-mini reader-scale" type="button" aria-label="إعادة العرض إلى 100٪" title="إعادة العرض إلى 100٪">100٪</button>
+                    <button id="readerZoomIn" class="btn-mini reader-icon" type="button" aria-label="تكبير العرض" title="تكبير العرض"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                    <button id="readerLayout" class="btn-mini reader-layout" type="button" aria-pressed="false" title="تبديل العرض إلى صفحة واحدة على الشاشات الواسعة"><i class="fa-solid fa-book-open" aria-hidden="true"></i> صفحة واحدة</button>
+                </div>
+            </section>
             <dialog id="mushafSearch" aria-labelledby="mushafSearchTitle">
                 <form id="mushafSearchForm">
                     <h2 id="mushafSearchTitle">بحث في المصحف</h2>
@@ -65,12 +81,18 @@
                 <ol id="mushafSearchResults"></ol>
             </dialog>
             <div class="reader-location-panel" id="readerLocations" hidden>
-                <nav id="readerSteps" aria-label="التنقّل بين المواضع"></nav>
+                <nav id="readerSteps" aria-label="التنقّل بين المواضع">
+                    <button id="previousOccurrence" class="btn-mini" type="button"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i> الموضع السابق</button>
+                    <span id="readerProgress" class="reader-progress" role="status"></span>
+                    <button id="nextOccurrence" class="btn-mini" type="button">الموضع التالي <i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                </nav>
                 <nav id="readerTargets" aria-label="مواضع الشاهد في السورة"></nav>
             </div>
             <p id="readerStatus" role="status"></p>
             <p id="readerLetter" class="reader-letter" hidden></p>
-            <article id="mushafPage" aria-label="صفحة المصحف" tabindex="-1"></article>
+            <div class="mushaf-viewport">
+                <article id="mushafPage" aria-label="صفحة المصحف" tabindex="-1"></article>
+            </div>
         </main>
     </div>
 </body>

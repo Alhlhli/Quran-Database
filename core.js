@@ -289,7 +289,16 @@
         };
     }
 
-    const THEMES = new Set(['system', 'light', 'dark', 'desert', 'morning', 'emerald', 'night']);
+    const THEME_OPTIONS = {
+        system: 'تلقائي حسب النظام',
+        light: 'فاتح',
+        dark: 'غامق',
+        desert: 'البيج الصحراوي الدافئ',
+        morning: 'الأزرق الصباحي الفاتح',
+        emerald: 'الزمردي',
+        night: 'الأزرق الليلي',
+    };
+    const THEMES = new Set(Object.keys(THEME_OPTIONS));
     const PALETTES = new Set(['desert', 'morning', 'emerald', 'night']);
 
     function sanitizeSettings(raw) {
@@ -356,7 +365,7 @@
         return typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
     }
 
-    function syncFileThemeLinks(effectiveTheme) {
+    function syncFileThemeLinks() {
         if (!isFileProtocol() || typeof document === 'undefined') return;
         for (const a of document.querySelectorAll('.header-links a[href*=".html"]')) {
             const rawHref = a.getAttribute('href') || '';
@@ -376,7 +385,7 @@
             }
             if (isFileProtocol() && typeof window !== 'undefined') {
                 const urlTheme = new URLSearchParams(window.location.search).get('theme');
-                if (THEMES.has(urlTheme) && urlTheme !== 'system') clean.theme = urlTheme;
+                if (THEMES.has(urlTheme)) clean.theme = urlTheme;
             }
             return clean;
         } catch (_) {
@@ -415,6 +424,7 @@
         if (typeof document === 'undefined') return 'light';
         const effective = resolveTheme(theme);
         document.documentElement.setAttribute('data-theme', effective);
+        document.documentElement.dataset.themeChoice = theme;
         document.documentElement.setAttribute('data-palette', PALETTES.has(theme) ? theme : '');
         const meta = document.querySelector('meta[name="color-scheme"]');
         if (meta) {
@@ -424,7 +434,7 @@
         if (themeColor) {
             themeColor.setAttribute('content', effective === 'dark' ? '#16212f' : '#2c3e50');
         }
-        syncFileThemeLinks(effective);
+        syncFileThemeLinks();
         return effective;
     }
 
@@ -456,32 +466,62 @@
         }
     }
 
-    function syncThemeButton(btn, effective) {
-        if (!btn) return;
-        const dark = effective === 'dark';
-        const icon = btn.querySelector('i');
-        const label = btn.querySelector('.btn-text, span');
-        if (icon) icon.className = `fa-solid ${dark ? 'fa-sun' : 'fa-moon'}`;
-        if (label) label.textContent = dark ? 'فاتح' : 'غامق';
-        btn.classList.toggle('active', dark);
-        btn.setAttribute('aria-pressed', String(dark));
+    function saveTheme(theme, settings = loadSettings()) {
+        settings.theme = theme;
+        saveSettings(settings);
+        if (isFileProtocol()) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('theme', theme);
+            window.history.replaceState(window.history.state, '', url);
+        }
+        return applyThemeToDocument(theme);
     }
 
     function bindPageThemeButton(btn, onAfterChange) {
         if (!btn) return;
-        initThemeSync(eff => {
-            syncThemeButton(btn, eff);
-            if (typeof onAfterChange === 'function') onAfterChange(eff);
-        });
+        const label = btn.querySelector('.btn-text, span');
+        btn.setAttribute('aria-label', 'اختيار سمة الألوان');
+        btn.setAttribute('aria-haspopup', 'dialog');
+        btn.setAttribute('aria-controls', 'themeDialog');
+        const icon = btn.querySelector('i');
+        if (icon) icon.className = 'fa-solid fa-palette';
+
+        function sync(effective, theme) {
+            if (label) label.textContent = THEME_OPTIONS[theme];
+            btn.setAttribute('aria-label', 'اختيار سمة الألوان · ' + THEME_OPTIONS[theme]);
+            btn.classList.toggle('active', effective === 'dark');
+            if (typeof onAfterChange === 'function') onAfterChange(effective, theme);
+        }
+
+        const choices = Object.entries(THEME_OPTIONS).map(([theme, name]) =>
+            el('button', { type: 'button', className: 'theme-choice', dataset: { themeValue: theme }, 'aria-pressed': 'false',
+                onClick: () => {
+                    const effective = saveTheme(theme);
+                    sync(effective, theme);
+                    dialog.close();
+                },
+            }, el('span', { className: 'theme-swatch', 'aria-hidden': 'true' }, iconEl(theme === 'system' ? 'fa-display' : 'fa-circle-half-stroke')),
+            el('span', { text: name }))
+        );
+        const dialog = el('dialog', { id: 'themeDialog', className: 'theme-dialog', 'aria-labelledby': 'themeDialogTitle' },
+            el('div', { className: 'theme-dialog-heading' },
+                el('h2', { id: 'themeDialogTitle', text: 'سمة الألوان' }),
+                el('button', { type: 'button', className: 'theme-close', 'aria-label': 'إغلاق', onClick: () => dialog.close() }, iconEl('fa-xmark'))
+            ), el('div', { className: 'theme-choices' }, choices)
+        );
+        document.body.append(dialog);
         btn.addEventListener('click', () => {
-            const s = loadSettings();
-            const currentEff = resolveTheme(s.theme);
-            s.theme = currentEff === 'dark' ? 'light' : 'dark';
-            saveSettings(s);
-            const nextEff = applyThemeToDocument(s.theme);
-            syncThemeButton(btn, nextEff);
-            if (typeof onAfterChange === 'function') onAfterChange(nextEff);
+            const current = loadSettings().theme;
+            for (const choice of choices) choice.setAttribute('aria-pressed', String(choice.dataset.themeValue === current));
+            dialog.showModal();
+            choices.find(choice => choice.dataset.themeValue === current)?.focus();
         });
+        dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+        btn.addEventListener('themechange', () => {
+            const theme = loadSettings().theme;
+            sync(resolveTheme(theme), theme);
+        });
+        initThemeSync(sync);
     }
 
     /* ---------- أدوات بناء DOM آمنة ---------- */
@@ -552,7 +592,7 @@
             }
         }
         if (isFileProtocol() && typeof document !== 'undefined') {
-            const currentTheme = document.documentElement.dataset.palette || document.documentElement.dataset.theme;
+            const currentTheme = document.documentElement.dataset.themeChoice || document.documentElement.dataset.palette || document.documentElement.dataset.theme;
             if (THEMES.has(currentTheme)) {
                 params.set('theme', currentTheme);
             }
@@ -562,50 +602,35 @@
     }
 
     let deferredInstallPrompt = null;
-    if (typeof window !== 'undefined') {
-        window.addEventListener('beforeinstallprompt', e => {
-            e.preventDefault();
-            deferredInstallPrompt = e;
+
+    function syncInstallButton() {
+        const btn = document.getElementById('btnInstall');
+        if (btn) btn.hidden = !deferredInstallPrompt;
+    }
+
+    if (typeof window !== 'undefined' && window.isSecureContext && /^https?:$/.test(window.location.protocol)) {
+        window.addEventListener('beforeinstallprompt', event => {
+            event.preventDefault();
+            deferredInstallPrompt = event;
+            syncInstallButton();
         });
         window.addEventListener('appinstalled', () => {
             deferredInstallPrompt = null;
-            const btn = document.getElementById('btnInstall');
-            if (btn) btn.hidden = true;
+            syncInstallButton();
             toast('تم تثبيت التطبيق بنجاح');
         });
     }
 
-    function showInstallHelpDialog() {
-        let dlg = document.getElementById('installHelpDialog');
-        if (!dlg) {
-            const closeBtn = el('button', { type: 'button', className: 'modal-close', 'aria-label': 'إغلاق', onclick: () => dlg.close() }, '×');
-            dlg = el('dialog', { id: 'installHelpDialog', className: 'modal-dialog', 'aria-labelledby': 'installHelpTitle' },
-                el('div', { className: 'modal-head' },
-                    el('h2', { id: 'installHelpTitle' }, iconEl('fa-download'), ' تثبيت التطبيق على جهازك'),
-                    closeBtn
-                ),
-                el('div', { className: 'modal-body' },
-                    el('div', { className: 'install-guide' },
-                        el('p', { text: 'يمكنك تثبيت «قاعدة بيانات القرآن الكريم» كتطبيق مستقل يعمل دون إنترنت:' }),
-                        el('div', { className: 'install-step' },
-                            iconEl('fa-desktop'),
-                            el('div', null, el('strong', { text: 'الكمبيوتر (Chrome / Edge): ' }), 'انقر أيقونة التثبيت (⊕) في شريط العنوان أو قائمة المتصفح ← «تثبيت التطبيق».')
-                        ),
-                        el('div', { className: 'install-step' },
-                            iconEl('fa-mobile-screen'),
-                            el('div', null, el('strong', { text: 'أندرويد (Chrome): ' }), 'افتح قائمة (⋮) ← اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».')
-                        ),
-                        el('div', { className: 'install-step' },
-                            iconEl('fa-compass'),
-                            el('div', null, el('strong', { text: 'آيفون وآيباد (Safari): ' }), 'اضغط زر المشاركة (⬆️) ← «إضافة إلى الشاشة الرئيسية».')
-                        )
-                    )
-                )
-            );
-            dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-            document.body.appendChild(dlg);
+    async function promptInstall() {
+        const event = deferredInstallPrompt;
+        if (!event) return;
+        deferredInstallPrompt = null;
+        syncInstallButton();
+        try {
+            await event.prompt();
+        } catch (_) {
+            toast('تعذّر فتح نافذة التثبيت في المتصفح');
         }
-        if (!dlg.open) dlg.showModal();
     }
 
     function initSharedHeader() {
@@ -629,8 +654,7 @@
                 };
                 return el('a', attrs, el('i', { className: item.icon, 'aria-hidden': 'true' }), ' ', item.label);
             }));
-            const eff = resolveTheme(loadSettings().theme);
-            syncFileThemeLinks(eff);
+            syncFileThemeLinks();
         }
 
         const burger = document.getElementById('navBurger');
@@ -658,35 +682,30 @@
             (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) ||
             window.navigator.standalone === true
         );
-        if (tools && !isFileProtocol() && !isStandalone && !document.getElementById('btnInstall')) {
+        if (tools && window.isSecureContext && /^https?:$/.test(window.location.protocol) && !isStandalone && !document.getElementById('btnInstall')) {
             const btnInstall = el('button', {
                 type: 'button',
                 className: 'btn btn-install',
                 id: 'btnInstall',
                 'aria-label': 'تثبيت التطبيق',
-                onclick: async () => {
-                    if (deferredInstallPrompt) {
-                        deferredInstallPrompt.prompt();
-                        try { await deferredInstallPrompt.userChoice; } catch (_) {}
-                        deferredInstallPrompt = null;
-                    } else {
-                        showInstallHelpDialog();
-                    }
-                },
+                hidden: true,
+                onclick: promptInstall,
             }, iconEl('fa-download'), ' ', el('span', { className: 'btn-text', text: 'تثبيت' }));
             const themeBtn = document.getElementById('btnTheme') || document.getElementById('btnThemePage');
             tools.insertBefore(btnInstall, themeBtn || null);
+            syncInstallButton();
         }
     }
 
     if (typeof document !== 'undefined') {
         document.addEventListener('DOMContentLoaded', initSharedHeader);
+        registerServiceWorker();
     }
 
     /* ---------- تسجيل Service Worker وإشعار التحديث ---------- */
     function registerServiceWorker() {
         if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-        if (typeof window === 'undefined' || !/^https?:$/.test(window.location.protocol)) return;
+        if (typeof window === 'undefined' || !window.isSecureContext || !/^https?:$/.test(window.location.protocol)) return;
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('sw.js').then(reg => {
                 reg.addEventListener('updatefound', () => {
@@ -733,7 +752,7 @@
         resolveTheme,
         applyThemeToDocument,
         initThemeSync,
-        syncThemeButton,
+        saveTheme,
         bindPageThemeButton,
         isFileProtocol,
         pageHref,
