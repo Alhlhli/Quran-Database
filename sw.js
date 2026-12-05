@@ -1,13 +1,13 @@
 const CACHE_PREFIX = 'quran-port3-' + self.registration.scope + '-';
-const CACHE = CACHE_PREFIX + '4';
+const CACHE = CACHE_PREFIX + '5';
 const ASSETS = [
-    './', 'index.html', 'quiz.html', 'mushaf.html', 'reader.html', 'stats.html', 'compare.html',
+    './', 'index.html', 'quiz.html', 'mushaf.html', 'stats.html', 'compare.html',
     'entities.html', 'revelation.html', 'letters.html', 'faq.html', 'methodology.html',
-    'style.css', 'quiz/quiz.css', 'mushaf.css', 'reader.css', 'methodology.css',
+    'style.css', 'quiz/quiz.css', 'mushaf.css', 'methodology.css',
     'core.js', 'app.js', 'quiz.js', 'stats.js', 'compare.js', 'entities.js',
     'revelation.js', 'letters.js', 'faq.js', 'methodology.js',
     'data-bundle.js', 'quiz/verse-bank.js', 'quiz/order-bank.js',
-    'mushaf.js', 'reader.js', 'mushaf-data.js', 'mushaf-bismillah.js', 'mushaf-locations.js',
+    'mushaf.js', 'mushaf-data.js', 'mushaf-bismillah.js', 'mushaf-locations.js',
     'mushaf-links.js', 'mushaf-search.js', 'prophet-witnesses.js',
     'number-witnesses.js', 'color-witnesses.js', 'animal-witnesses.js',
     'divine-name-witnesses.json',

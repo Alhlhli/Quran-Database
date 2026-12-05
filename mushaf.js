@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const targetsNav = document.getElementById('readerTargets');
     const byId = id => document.getElementById(id);
     const quranReader = byId('openQuranReader');
+    const readerUrl = new URL(quranReader.href);
     const previous = byId('previousPage');
     const next = byId('nextPage');
     const first = byId('firstPage');
@@ -107,7 +108,9 @@ document.addEventListener('DOMContentLoaded', () => {
         select.value = surah && versePages[surah + ':1'] ? surah : firstSurah;
         const pageStart = pages[pageNumber - 1][1].flat().find(word => word[3] === 'word')?.[4];
         const [readingSurah, readingVerse] = (key || (surah ? surah + ':1' : pageStart) || '1:1').split(':');
-        quranReader.href = C.pageHref('reader.html', { s: readingSurah, a: readingVerse });
+        readerUrl.searchParams.set('s', readingSurah);
+        readerUrl.searchParams.set('a', readingVerse);
+        quranReader.href = readerUrl.href;
         previous.disabled = first.disabled = firstPage === 1;
         next.disabled = last.disabled = firstPage + displayed.length > pages.length;
         const countsByVerse = new Map();
